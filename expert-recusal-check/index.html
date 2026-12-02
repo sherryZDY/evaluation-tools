@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评审专家回避审查工具 · 本地版</title>
+<style>
+  :root{
+    --bg:#EEF0F2;
+    --ink:#121317;
+    --ink-soft:#4a4e54;
+    --ink-mute:#737A80;
+    --accent:#005d71;
+    --accent-deep:#04444f;
+    --accent-hl:rgb(213,239,239);
+    --paper:#ffffff;
+    --line:#d4d8db;
+    --danger:#c8342a;
+    --danger-bg:#f9dcd8;
+    --ok:#2e6b3f;
+    --ok-bg:#dcefe0;
+    --warn:#8a6d00;
+    --warn-bg:#f5ecc8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:14px;
+    line-height:1.5;
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Consolas,"Courier New","PingFang SC","Microsoft YaHei",monospace}
+
+  /* ── 双层固定顶栏 ───────────────────────── */
+  header{position:sticky;top:0;z-index:50}
+  .bar1{
+    height:46px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;gap:14px;padding:0 18px;
+  }
+  .bar1 h1{font-size:16px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  .local-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;color:#eaf6f7;
+    border:1px solid rgba(255,255,255,.45);border-radius:999px;
+    padding:2px 10px;white-space:nowrap;
+  }
+  .local-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fe0c3;display:inline-block}
+  .bar1 .spacer{flex:1}
+  .bar2{
+    min-height:52px;background:#f7f8f8;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;padding:6px 18px;flex-wrap:wrap;
+  }
+  .stat{display:flex;flex-direction:column;line-height:1.15;padding:2px 14px 2px 0;border-right:1px solid var(--line);margin-right:4px}
+  .stat:last-of-type{border-right:none}
+  .stat b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--ink-mute)}
+  .stat.danger b{color:var(--danger)}
+  .bar2 .spacer{flex:1}
+
+  /* ── 按钮 ─────────────────────────────── */
+  button{
+    font:inherit;cursor:pointer;border:1px solid var(--ink);
+    background:var(--paper);color:var(--ink);
+    padding:5px 12px;border-radius:4px;font-size:13px;white-space:nowrap;
+    transition:background-color .12s,color .12s;
+  }
+  button:hover{background:var(--ink);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-deep)}
+  button.ghost{border-color:var(--line);color:var(--ink-soft)}
+  button.ghost:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.danger-ghost{border-color:var(--danger);color:var(--danger);background:transparent}
+  button.danger-ghost:hover{background:var(--danger);color:#fff}
+  button.small{padding:2px 8px;font-size:12px}
+
+  /* ── 主区域 ────────────────────────────── */
+  main{
+    display:grid;grid-template-columns:340px 1fr;gap:0;
+    align-items:start;
+  }
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .col-left{border-right:1px solid var(--line);padding:18px;background:var(--bg)}
+  .col-right{padding:18px;min-width:0}
+
+  h2{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;
+    font-size:11px;font-weight:700;letter-spacing:0;
+  }
+  .hint{font-size:12px;color:var(--ink-mute);margin:6px 0 10px}
+
+  textarea{
+    width:100%;font:inherit;font-size:13px;resize:vertical;
+    border:1px solid var(--line);border-radius:4px;background:var(--paper);
+    padding:8px 10px;color:var(--ink);line-height:1.6;
+  }
+  textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  input[type=text]{
+    font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;
+    padding:5px 9px;background:var(--paper);color:var(--ink);
+  }
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--paper);max-width:100%}
+
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}
+
+  /* ── 单位标签 ─────────────────────────── */
+  .unit-list{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}
+  .unit-list li{
+    display:flex;align-items:center;gap:8px;background:var(--paper);
+    border:1px solid var(--line);border-radius:4px;padding:4px 6px 4px 10px;font-size:13px;
+  }
+  .unit-list li span{flex:1;word-break:break-all}
+  .unit-list li button{border:none;background:transparent;color:var(--ink-mute);padding:0 4px;font-size:15px;line-height:1}
+  .unit-list li button:hover{background:transparent;color:var(--danger)}
+  .empty-tip{font-size:12px;color:var(--ink-mute);padding:8px 2px}
+
+  fieldset{border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-top:14px;background:var(--paper)}
+  legend{font-size:12px;color:var(--ink-soft);padding:0 6px;font-weight:600}
+  .radio-row{display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .radio-row label{display:flex;gap:7px;align-items:flex-start;cursor:pointer}
+  .radio-row small{display:block;color:var(--ink-mute);font-size:11px;line-height:1.4}
+
+  /* ── 专家表格 ─────────────────────────── */
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar input[type=text]{flex:1;min-width:160px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .seg button{border:none;border-radius:0;padding:4px 10px;font-size:12px;background:var(--paper);color:var(--ink-soft)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seg button:hover:not(.on){background:var(--accent-hl);color:var(--ink)}
+
+  .table-wrap{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:auto;max-height:calc(100vh - 240px)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  thead th{
+    position:sticky;top:0;background:#f7f8f8;z-index:2;
+    text-align:left;font-size:12px;font-weight:700;color:var(--ink-soft);
+    border-bottom:1px solid var(--ink);padding:7px 10px;white-space:nowrap;
+  }
+  tbody td{border-bottom:1px solid var(--line);padding:5px 10px;vertical-align:top}
+  tbody tr:hover{background:var(--accent-hl)}
+  tbody tr.hit{background:var(--danger-bg)}
+  tbody tr.hit:hover{background:#f5cfc9}
+  td.name{font-weight:600;white-space:nowrap}
+  td .u-hit{color:var(--danger);font-weight:700}
+  td .u-hit::after{content:"⚠";margin-left:3px;font-size:11px}
+  .match-note{font-size:11px;color:var(--ink-mute);margin-top:2px;line-height:1.4}
+  .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;white-space:nowrap}
+  .badge.hit{background:var(--danger);color:#fff}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.avoid{background:var(--ink);color:#fff}
+  .badge.waive{background:var(--warn-bg);color:var(--warn)}
+  .badge.none{background:transparent;color:var(--ink-mute);border:1px dashed var(--line)}
+  td.ops{white-space:nowrap}
+  td.ops button{margin-right:4px}
+  .status-sel{font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:3px;background:var(--paper)}
+
+  footer{
+    padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;
+    border-top:1px solid var(--line);margin-top:8px;
+  }
+  footer b{color:var(--ink-soft)}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* modal */
+  .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
+  .modal-mask.show{display:flex}
+  .modal{background:var(--paper);border-radius:6px;padding:20px 22px;width:min(420px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{font-size:15px;margin-bottom:12px}
+  .modal .row{justify-content:flex-end;margin-top:16px}
+  .modal input[type=text]{width:100%}
+  .help-body p{font-size:13px;line-height:1.75;margin-bottom:10px;color:var(--ink-soft)}
+  .help-body b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar1">
+    <h1>评审专家回避审查工具</h1>
+    <span class="local-badge">完全本地运行 · 数据不出本机</span>
+    <span class="spacer"></span>
+    <span style="font-size:12px;color:#cfe8ea">专家库与项目数据仅保存于当前浏览器</span>
+    <button id="btnHelp" style="background:transparent;border-color:rgba(255,255,255,.55);color:#fff">使用说明</button>
+  </div>
+  <div class="bar2">
+    <div class="stat"><b id="stExperts">0</b><span>专家总数</span></div>
+    <div class="stat"><b id="stUnits">0</b><span>项目涉及单位</span></div>
+    <div class="stat danger"><b id="stHits">0</b><span>命中需回避</span></div>
+    <div class="stat"><b id="stPending">0</b><span>待处理</span></div>
+    <div class="spacer"></div>
+    <button class="ghost" id="btnExportCsv">导出审查结果 CSV</button>
+    <button class="ghost" id="btnBackup">备份全部数据</button>
+    <button class="ghost" id="btnRestore">恢复备份</button>
+    <button class="danger-ghost" id="btnWipe">清空全部数据</button>
+    <input type="file" id="fileRestore" accept=".json" hidden>
+  </div>
+</header>
+
+<main>
+  <!-- 左栏：项目涉及单位 -->
+  <section class="col-left">
+    <h2><span class="num">1</span>评审项目与涉及单位</h2>
+
+    <div class="row">
+      <select id="projectSel" style="flex:1;min-width:0"></select>
+      <button class="small" id="btnNewProject">新建</button>
+      <button class="small ghost" id="btnRenameProject">重命名</button>
+      <button class="small danger-ghost" id="btnDelProject">删除</button>
+    </div>
+
+    <div class="mt14">
+      <textarea id="unitInput" rows="5" placeholder="批量粘贴涉及单位，每行一个，例如：&#10;上海市工业技术学校&#10;上海城建职业学院&#10;上海市现代职业技术学校"></textarea>
+      <div class="row mt8">
+        <button class="primary" id="btnAddUnits" style="flex:1">添加涉及单位</button>
+      </div>
+      <p class="hint">投标（申报）单位、合作单位、负责人所在单位等凡需回避的单位都列进来。</p>
+    </div>
+
+    <ul class="unit-list" id="unitList"></ul>
+
+    <fieldset>
+      <legend>匹配方式</legend>
+      <div class="radio-row">
+        <label>
+          <input type="radio" name="matchMode" value="smart" checked>
+          <span>智能匹配（推荐）
+            <small>忽略括号内容、全半角与「有限公司 / 学校 / 学院」等后缀差异，并识别相互包含的写法（如「工业技校」对「上海市工业技术学校」不适用，但「上海市现代职业技术学院」对「上海市现代职业技术学校」可识别）。</small>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="matchMode" value="exact">
+          <span>仅精确匹配
+            <small>只做规范化后的完全相等比较，漏报更少人查，但不同写法不会被标出。</small>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- 右栏：专家库 -->
+  <section class="col-right">
+    <h2><span class="num">2</span>专家库</h2>
+
+    <textarea id="expertInput" rows="4" placeholder="批量粘贴专家，每行一位，格式：姓名 + 分隔符 + 单位（一位专家多个单位用 / 分隔），例如：&#10;张三，上海市工业技术学校/上海市职业教育协会&#10;李四	上海市商业学校（从 Excel 复制的两列可直接粘贴）&#10;王五  上海电子信息职业技术学院"></textarea>
+    <div class="row mt8">
+      <button class="primary" id="btnImportExperts">批量导入</button>
+      <button class="ghost" id="btnExportExperts">导出专家库 CSV</button>
+      <button class="ghost" id="btnImportExpertsFile">从 CSV 文件导入</button>
+      <input type="file" id="fileExperts" accept=".csv,.tsv,.txt" hidden>
+    </div>
+    <p class="hint">支持逗号、Tab、顿号或两个以上空格分隔「姓名」与「单位」；从 Excel 复制的「姓名⇥单位」两列可直接粘贴。</p>
+
+    <div class="toolbar mt14">
+      <input type="text" id="searchBox" placeholder="搜索姓名或单位…">
+      <div class="seg" id="filterSeg">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="hit">仅命中</button>
+        <button data-f="pending">待处理</button>
+        <button data-f="clear">未命中</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44px">#</th>
+            <th style="width:110px">姓名</th>
+            <th>所在单位（命中标红）</th>
+            <th style="width:150px">审查结论</th>
+            <th style="width:130px">回避处理</th>
+            <th style="width:96px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="expertTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有专家与项目数据仅保存在当前浏览器的本地存储（localStorage）中，卸载浏览器或清除站点数据会将其删除，请定期使用「备份全部数据」导出 JSON 存档。<br>
+  <b>匹配说明：</b>智能匹配为辅助手段，可能存在漏报（如简称、曾用名）或误报（不同单位名称相似），命中结果请人工复核后再作回避决定。
+</footer>
+
+<div id="toast"></div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3 id="modalTitle">输入</h3>
+    <input type="text" id="modalInput" placeholder="">
+    <div class="row">
+      <button class="ghost" id="modalCancel">取消</button>
+      <button class="primary" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="helpMask">
+  <div class="modal" style="width:min(620px,94vw);max-height:82vh;overflow:auto">
+    <h3>使用说明</h3>
+    <div class="help-body">
+      <p><b>第一步 · 建专家库。</b>在右侧「专家库」把专家粘贴进去，每行一位：姓名＋分隔符＋单位（支持逗号、顿号、Tab、两个以上空格；从 Excel 复制的「姓名⇥单位」两列可直接粘贴；一位专家多个单位用「/」分隔）。点「批量导入」即可——导入是<b>追加</b>到现有专家库，不会覆盖已有数据。也可以点「从 CSV 文件导入」。</p>
+      <p><b>第二步 · 建项目、填涉及单位。</b>在左侧点「新建」创建一个评审项目，把该项目需要回避的单位批量粘贴进去（申报单位、合作单位、负责人所在单位等），点「添加涉及单位」。可建多个项目，用下拉框切换。</p>
+      <p><b>第三步 · 查看命中。</b>专家单位与项目涉及单位一旦吻合，整行自动<b>标红</b>并标注「⚠」，下方注明是「一致」还是「相似」。默认「智能匹配」会忽略括号、全半角和「学校 / 学院 / 有限公司」等后缀差异；如需严格比对可切换为「仅精确匹配」。</p>
+      <p><b>第四步 · 复核与处置。</b>对标红的专家逐条人工复核（智能匹配可能误报或漏报），在「回避处理」列标记「回避」或「豁免」；可用表格上方「仅命中 / 待处理」筛选快速定位。</p>
+      <p><b>第五步 · 导出归档。</b>点顶栏「导出审查结果 CSV」，文件含命中单位、匹配类型和处置结论，Excel 可直接打开。</p>
+      <p><b>数据安全。</b>本工具不联网，所有数据只存在当前浏览器本地。清除浏览器站点数据会删除全部内容，请定期点「备份全部数据」导出 JSON 存档；换电脑或重装后用「恢复备份」导入即可。示例数据不需要时可删除，或点「清空全部数据」重来。</p>
+    </div>
+    <div class="row">
+      <button class="primary" id="helpClose">知道了</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* =========================================================
+   评审专家回避审查工具 —— 纯本地实现
+   数据仅存放于 localStorage，无任何网络请求
+   ========================================================= */
+const LS_KEY = "recusal_tool_data_v1";
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.experts) && Array.isArray(s.projects)) return s;
+    }
+  }catch(e){}
+  return { experts:[], projects:[], activeProjectId:null };
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* 简易模态输入框 */
+function askInput(title, placeholder, initial){
+  return new Promise(resolve=>{
+    const mask=$("#modalMask"), inp=$("#modalInput");
+    $("#modalTitle").textContent = title;
+    inp.placeholder = placeholder||"";
+    inp.value = initial||"";
+    mask.classList.add("show");
+    inp.focus();
+    const done = v=>{
+      mask.classList.remove("show");
+      $("#modalOk").onclick = $("#modalCancel").onclick = null;
+      inp.onkeydown = null;
+      resolve(v);
+    };
+    $("#modalOk").onclick = ()=>done(inp.value.trim()||null);
+    $("#modalCancel").onclick = ()=>done(null);
+    inp.onkeydown = e=>{ if(e.key==="Enter") done(inp.value.trim()||null); if(e.key==="Escape") done(null); };
+  });
+}
+
+/* ---------- 名称规范化与匹配 ---------- */
+function normalize(s){
+  return String(s||"")
+    .replace(/[（(][^）)]*[）)]/g,"")          // 去括号内容
+    .replace(/\s+/g,"")                        // 去空白
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)) // 全角转半角
+    .replace(/[.。,,，、;；:·・]/g,"")
+    .toLowerCase();
+}
+const SUFFIXES = ["有限责任公司","股份有限公司","集团有限公司","有限公司","股份公司","研究院","研究所","研究中心","集团","大学","学院","中学","小学","幼儿园","医院","中心","公司","学校","出版社","实验室"];
+function stripSuffix(s){
+  let changed = true;
+  while(changed && s.length > 2){
+    changed = false;
+    for(const suf of SUFFIXES){
+      if(s.endsWith(suf) && s.length - suf.length >= 2){
+        s = s.slice(0, s.length - suf.length);
+        changed = true;
+      }
+    }
+  }
+  return s;
+}
+
+/* 返回 'exact' | 'similar' | null */
+function matchUnit(expertUnit, projectUnit, mode){
+  const a = normalize(expertUnit), b = normalize(projectUnit);
+  if(!a || !b) return null;
+  if(a === b) return "exact";
+  if(mode === "exact") return null;
+  const sa = stripSuffix(a), sb = stripSuffix(b);
+  if(sa && sb && sa === sb) return "similar";
+  const short = sa.length <= sb.length ? sa : sb;
+  if(short.length >= 4 && (sa.includes(sb) || sb.includes(sa))) return "similar";
+  return null;
+}
+
+function activeProject(){
+  return state.projects.find(p=>p.id===state.activeProjectId) || null;
+}
+
+/* 计算某专家在当前项目下的命中情况 */
+function checkExpert(expert){
+  const proj = activeProject();
+  if(!proj) return {hits:[]};
+  const mode = document.querySelector('input[name=matchMode]:checked').value;
+  const hits = [];
+  for(const eu of expert.units){
+    for(const pu of proj.units){
+      const m = matchUnit(eu, pu, mode);
+      if(m){ hits.push({expertUnit:eu, projectUnit:pu, type:m}); break; }
+    }
+  }
+  return {hits};
+}
+
+/* ---------- 解析批量输入 ---------- */
+function parseExperts(text){
+  const out = [];
+  for(let line of text.split(/\r?\n/)){
+    line = line.trim();
+    if(!line) continue;
+    let name="", unitStr="";
+    if(line.includes("\t")){
+      const i = line.indexOf("\t");
+      name = line.slice(0,i).trim();
+      unitStr = line.slice(i+1).trim();
+    }else{
+      const m = line.match(/^(.*?)[，,、]?\s{2,}(.*)$/);
+      if(m){ name = m[1].replace(/[，,、]$/,"").trim(); unitStr = m[2].trim(); }
+      else{
+        const m2 = line.match(/^(.+?)[，,、](.+)$/);
+        if(m2){ name=m2[1].trim(); unitStr=m2[2].trim(); }
+        else name = line; // 只有姓名
+      }
+    }
+    const units = unitStr ? unitStr.split(/[\/／;；|]+/).map(s=>s.trim()).filter(Boolean) : [];
+    if(name) out.push({id:uid(), name, units, note:""});
+  }
+  return out;
+}
+function parseUnits(text){
+  return text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+}
+
+/* ---------- 渲染 ---------- */
+function renderProjects(){
+  const sel = $("#projectSel");
+  sel.innerHTML = "";
+  if(!state.projects.length){
+    sel.innerHTML = '<option value="">（暂无项目，请点击「新建」）</option>';
+  }else{
+    for(const p of state.projects){
+      const o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      sel.appendChild(o);
+    }
+    sel.value = state.activeProjectId || state.projects[0].id;
+  }
+  renderUnits();
+  renderExperts();
+}
+
+function renderUnits(){
+  const list = $("#unitList");
+  const proj = activeProject();
+  list.innerHTML = "";
+  if(!proj || !proj.units.length){
+    list.innerHTML = '<li class="empty-tip" style="border:none;background:transparent">尚未添加涉及单位</li>';
+  }else{
+    proj.units.forEach((u,i)=>{
+      const li = document.createElement("li");
+      li.innerHTML = `<span>${esc(u)}</span><button title="删除" data-i="${i}">×</button>`;
+      li.querySelector("button").onclick = ()=>{
+        proj.units.splice(i,1); save(); renderUnits(); renderExperts();
+      };
+      list.appendChild(li);
+    });
+  }
+  $("#stUnits").textContent = proj ? proj.units.length : 0;
+}
+
+let filterMode = "all";
+function renderExperts(){
+  const tbody = $("#expertTbody");
+  const kw = $("#searchBox").value.trim().toLowerCase();
+  const proj = activeProject();
+  tbody.innerHTML = "";
+  let totalHit = 0, pending = 0, shown = 0;
+
+  state.experts.forEach((ex, idx)=>{
+    const {hits} = checkExpert(ex);
+    const hit = hits.length > 0;
+    const status = proj && proj.statuses ? (proj.statuses[ex.id]||"") : "";
+    if(hit) totalHit++;
+    if(hit && !status) pending++;
+
+    if(kw && !(ex.name.toLowerCase().includes(kw) || ex.units.some(u=>u.toLowerCase().includes(kw)))) return;
+    if(filterMode==="hit" && !hit) return;
+    if(filterMode==="pending" && !(hit && !status)) return;
+    if(filterMode==="clear" && hit) return;
+
+    shown++;
+    const tr = document.createElement("tr");
+    if(hit) tr.className = "hit";
+
+    const hitSet = new Set(hits.map(h=>h.expertUnit));
+    const unitsHtml = ex.units.length
+      ? ex.units.map(u=> hitSet.has(u) ? `<span class="u-hit">${esc(u)}</span>` : esc(u)).join("<br>")
+      : '<span style="color:var(--ink-mute)">（未填单位）</span>';
+    const matchNote = hits.map(h=>{
+      const t = h.type==="exact" ? "与项目单位一致" : `≈ 项目单位「${h.projectUnit}」（相似）`;
+      return `<div class="match-note">${esc(h.expertUnit)} ${esc(t)}</div>`;
+    }).join("");
+
+    let conclBadge;
+    if(!hit) conclBadge = '<span class="badge ok">通过</span>';
+    else if(status==="avoid") conclBadge = '<span class="badge avoid">已回避</span>';
+    else if(status==="waive") conclBadge = '<span class="badge waive">豁免</span>';
+    else conclBadge = '<span class="badge hit">命中·待处理</span>';
+
+    tr.innerHTML = `
+      <td class="mono" style="color:var(--ink-mute)">${idx+1}</td>
+      <td class="name">${esc(ex.name)}</td>
+      <td>${unitsHtml}${matchNote}</td>
+      <td>${conclBadge}</td>
+      <td>${hit ? `
+        <select class="status-sel" data-id="${ex.id}">
+          <option value="" ${status===""?"selected":""}>待处理</option>
+          <option value="avoid" ${status==="avoid"?"selected":""}>回避</option>
+          <option value="waive" ${status==="waive"?"selected":""}>豁免</option>
+        </select>` : '<span class="badge none">—</span>'}
+      </td>
+      <td class="ops">
+        <button class="small ghost" data-act="edit">编辑</button>
+        <button class="small danger-ghost" data-act="del">删</button>
+      </td>`;
+    tr.querySelectorAll("button").forEach(b=>{
+      b.onclick = ()=>{
+        if(b.dataset.act==="del"){
+          if(confirm(`删除专家「${ex.name}」？`)){
+            state.experts = state.experts.filter(e=>e.id!==ex.id);
+            state.projects.forEach(p=>{ if(p.statuses) delete p.statuses[ex.id]; });
+            save(); renderExperts();
+          }
+        }else{
+          askInput("编辑专家","姓名，单位1/单位2", ex.name + "，" + ex.units.join("/")).then(v=>{
+            if(!v) return;
+            const parsed = parseExperts(v)[0];
+            if(parsed){ ex.name=parsed.name; ex.units=parsed.units; save(); renderExperts(); }
+          });
+        }
+      };
+    });
+    const selEl = tr.querySelector(".status-sel");
+    if(selEl){
+      selEl.onchange = ()=>{
+        if(!proj.statuses) proj.statuses = {};
+        if(selEl.value) proj.statuses[ex.id] = selEl.value;
+        else delete proj.statuses[ex.id];
+        save(); renderExperts();
+      };
+    }
+    tbody.appendChild(tr);
+  });
+
+  if(!shown){
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-mute);padding:26px 0">
+      ${state.experts.length ? "当前筛选条件下没有专家" : "专家库为空，请先批量导入"}</td></tr>`;
+  }
+  $("#stExperts").textContent = state.experts.length;
+  $("#stHits").textContent = totalHit;
+  $("#stPending").textContent = pending;
+}
+
+/* ---------- 事件绑定 ---------- */
+$("#btnNewProject").onclick = async ()=>{
+  const name = await askInput("新建评审项目","如：2026 年 XX 课题评审");
+  if(!name) return;
+  const p = {id:uid(), name, units:[], statuses:{}};
+  state.projects.push(p);
+  state.activeProjectId = p.id;
+  save(); renderProjects();
+  toast("已创建项目「"+name+"」");
+};
+$("#btnRenameProject").onclick = async ()=>{
+  const p = activeProject(); if(!p){ toast("请先新建项目"); return; }
+  const name = await askInput("重命名项目","", p.name);
+  if(name){ p.name = name; save(); renderProjects(); }
+};
+$("#btnDelProject").onclick = ()=>{
+  const p = activeProject(); if(!p){ toast("没有可删除的项目"); return; }
+  if(confirm(`删除项目「${p.name}」及其涉及单位与回避记录？`)){
+    state.projects = state.projects.filter(x=>x.id!==p.id);
+    state.activeProjectId = state.projects.length ? state.projects[0].id : null;
+    save(); renderProjects();
+  }
+};
+$("#projectSel").onchange = e=>{
+  state.activeProjectId = e.target.value || null;
+  save(); renderUnits(); renderExperts();
+};
+
+$("#btnAddUnits").onclick = ()=>{
+  let p = activeProject();
+  if(!p){
+    toast("请先「新建」一个评审项目");
+    return;
+  }
+  const units = parseUnits($("#unitInput").value);
+  if(!units.length){ toast("请先粘贴涉及单位"); return; }
+  let added = 0;
+  for(const u of units){
+    if(!p.units.includes(u)){ p.units.push(u); added++; }
+  }
+  $("#unitInput").value = "";
+  save(); renderUnits(); renderExperts();
+  toast(`已添加 ${added} 个单位${added<units.length?"（重复项已跳过）":""}`);
+};
+
+$("#btnImportExperts").onclick = ()=>{
+  const list = parseExperts($("#expertInput").value);
+  if(!list.length){ toast("未解析到专家，请检查格式"); return; }
+  state.experts.push(...list);
+  $("#expertInput").value = "";
+  save(); renderExperts();
+  toast(`已导入 ${list.length} 位专家`);
+};
+
+$("#searchBox").oninput = renderExperts;
+$("#filterSeg").querySelectorAll("button").forEach(b=>{
+  b.onclick = ()=>{
+    $("#filterSeg").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    filterMode = b.dataset.f;
+    renderExperts();
+  };
+});
+document.querySelectorAll('input[name=matchMode]').forEach(r=> r.onchange = renderExperts);
+
+/* ---------- 导入导出 ---------- */
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime||"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function csvCell(s){ s=String(s??""); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+
+$("#btnExportExperts").onclick = ()=>{
+  if(!state.experts.length){ toast("专家库为空"); return; }
+  const rows = ["姓名,单位"];
+  for(const e of state.experts) rows.push(csvCell(e.name)+","+csvCell(e.units.join("/")));
+  download("专家库.csv", "\ufeff"+rows.join("\n"), "text/csv;charset=utf-8");
+};
+
+$("#btnExportCsv").onclick = ()=>{
+  const p = activeProject();
+  if(!p){ toast("请先选择/新建项目"); return; }
+  if(!state.experts.length){ toast("专家库为空"); return; }
+  const rows = [["项目", p.name].join(","), ["涉及单位", p.units.join("；")].join(","), "",
+    "姓名,所在单位,命中单位,匹配类型,审查结论,回避处理"];
+  for(const e of state.experts){
+    const {hits} = checkExpert(e);
+    const status = p.statuses ? (p.statuses[e.id]||"") : "";
+    const concl = hits.length ? "命中" : "通过";
+    const handle = status==="avoid" ? "回避" : status==="waive" ? "豁免" : (hits.length?"待处理":"");
+    rows.push([csvCell(e.name), csvCell(e.units.join("/")),
+      csvCell(hits.map(h=>h.expertUnit).join("；")),
+      csvCell(hits.map(h=>h.type==="exact"?"精确":"相似").join("；")),
+      concl, handle].join(","));
+  }
+  download(`回避审查结果-${p.name}.csv`, "\ufeff"+rows.join("\n"), "text/csv;charset=utf-8");
+  toast("已导出审查结果");
+};
+
+$("#btnImportExpertsFile").onclick = ()=>$("#fileExperts").click();
+$("#fileExperts").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let text = String(rd.result||"");
+    if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+    const list = parseExperts(text);
+    if(!list.length){ toast("文件中未解析到专家"); return; }
+    state.experts.push(...list);
+    save(); renderExperts();
+    toast(`已从文件导入 ${list.length} 位专家`);
+  };
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+};
+
+$("#btnBackup").onclick = ()=>{
+  download("回避工具数据备份-"+new Date().toISOString().slice(0,10)+".json",
+    JSON.stringify(state,null,2), "application/json");
+};
+$("#btnRestore").onclick = ()=>$("#fileRestore").click();
+$("#fileRestore").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const s = JSON.parse(String(rd.result));
+      if(!s || !Array.isArray(s.experts) || !Array.isArray(s.projects)) throw 0;
+      state = s; save(); renderProjects();
+      toast("备份已恢复");
+    }catch(_){ toast("备份文件无效"); }
+  };
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+};
+
+$("#btnWipe").onclick = ()=>{
+  if(confirm("将清空本浏览器中保存的全部专家库与项目数据，且不可恢复。\n建议先「备份全部数据」。确认清空？")){
+    localStorage.removeItem(LS_KEY);
+    state = loadState();
+    renderProjects();
+    toast("已清空全部数据");
+  }
+};
+
+/* ---------- 使用说明 ---------- */
+$("#btnHelp").onclick = ()=>$("#helpMask").classList.add("show");
+$("#helpClose").onclick = ()=>$("#helpMask").classList.remove("show");
+$("#helpMask").onclick = e=>{ if(e.target.id==="helpMask") $("#helpMask").classList.remove("show"); };
+
+/* ---------- 首次使用示例 ---------- */
+if(!localStorage.getItem(LS_KEY)){
+  state.projects.push({id:uid(), name:"示例项目（可删除）", units:["上海市工业技术学校","上海市现代职业技术学校"], statuses:{}});
+  state.activeProjectId = state.projects[0].id;
+  state.experts.push(
+    {id:uid(), name:"张三", units:["上海市工业技术学校"], note:""},
+    {id:uid(), name:"李四", units:["上海市商业学校"], note:""},
+    {id:uid(), name:"王五", units:["上海市现代职业技术学院"], note:""}
+  );
+  save();
+}
+
+renderProjects();
+</script>
+</body>
+</html>

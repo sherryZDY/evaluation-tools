@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评估工具箱</title>
+<style>
+  :root{
+    --bg:#EEF0F2; --ink:#121317; --ink-soft:#4a4e54; --ink-mute:#737A80;
+    --accent:#005d71; --accent-deep:#04444f; --accent-hl:rgb(213,239,239);
+    --paper:#ffffff; --line:#d4d8db;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:14px; line-height:1.6;
+  }
+  header{
+    background:var(--accent); color:#fff;
+    padding:34px 20px 30px;
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  header h1{font-size:22px;font-weight:700;letter-spacing:.04em}
+  header p{margin-top:6px;font-size:13px;color:#cfe8ea}
+  .local-badge{
+    display:inline-flex;align-items:center;gap:6px;margin-top:12px;
+    font-size:12px;color:#eaf6f7;border:1px solid rgba(255,255,255,.45);
+    border-radius:999px;padding:3px 12px;
+  }
+  .local-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fe0c3}
+
+  main{padding:26px 20px 40px}
+  h2{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ink-mute);margin-bottom:12px}
+
+  .tool-list{display:flex;flex-direction:column;gap:10px}
+  .tool{
+    display:flex;align-items:center;gap:16px;
+    background:var(--paper);border:1px solid var(--line);border-radius:6px;
+    padding:16px 18px;text-decoration:none;color:inherit;
+    transition:border-color .15s, background-color .15s;
+  }
+  .tool:hover{border-color:var(--accent);background:#f4fafa}
+  .tool .no{
+    flex:none;width:38px;height:38px;border-radius:6px;
+    background:var(--accent-hl);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;
+  }
+  .tool .body{flex:1;min-width:0}
+  .tool .name{font-size:15px;font-weight:700}
+  .tool .desc{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .tool .go{
+    flex:none;font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap;
+  }
+  .tool:hover .go{text-decoration:underline}
+  .tool.soon{opacity:.55;pointer-events:none}
+  .tool.soon .no{background:#eee;color:var(--ink-mute)}
+  .tool.soon .go{color:var(--ink-mute)}
+
+  footer{
+    max-width:860px;margin:0 auto;padding:0 20px 34px;
+    font-size:12px;color:var(--ink-mute);line-height:1.8;
+  }
+  footer b{color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>评估工具箱</h1>
+    <p>教育评估工作的本地小工具集合 · 随做随加</p>
+    <span class="local-badge">纯前端页面 · 数据只存在使用者自己的浏览器里</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h2>工具列表</h2>
+    <div class="tool-list">
+      <a class="tool" href="./expert-recusal-check/">
+        <span class="no">01</span>
+        <span class="body">
+          <span class="name">评审专家回避审查工具</span>
+          <div class="desc">批量导入专家与单位、录入项目涉及单位，自动比对并标红命中，支持回避/豁免标记与结果导出。</div>
+        </span>
+        <span class="go">打开 →</span>
+      </a>
+
+      <div class="tool soon">
+        <span class="no">02</span>
+        <span class="body">
+          <span class="name">下一个工具</span>
+          <div class="desc">规划中新工具会放在这里。</div>
+        </span>
+        <span class="go">筹备中</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <b>说明：</b>所有工具均为纯本地页面，不连接任何服务器；录入的数据仅保存在当前浏览器的本地存储中，清除站点数据即删除。
+</footer>
+</body>
+</html>
