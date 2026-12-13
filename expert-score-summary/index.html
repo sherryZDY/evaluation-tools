@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评分汇总工具 · 本地版</title>
+<style>
+  :root{
+    --bg:#EEF0F2;
+    --ink:#121317;
+    --ink-soft:#4a4e54;
+    --ink-mute:#737A80;
+    --accent:#005d71;
+    --accent-deep:#04444f;
+    --accent-hl:rgb(213,239,239);
+    --paper:#ffffff;
+    --line:#d4d8db;
+    --danger:#c8342a;
+    --danger-bg:#f9dcd8;
+    --ok:#2e6b3f;
+    --ok-bg:#dcefe0;
+    --warn:#8a6d00;
+    --warn-bg:#f5ecc8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:14px;line-height:1.5;
+  }
+
+  header{position:sticky;top:0;z-index:50}
+  .bar1{height:46px;background:var(--accent);color:#fff;display:flex;align-items:center;gap:14px;padding:0 18px}
+  .bar1 h1{font-size:16px;font-weight:700;white-space:nowrap}
+  .local-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#eaf6f7;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:2px 10px;white-space:nowrap}
+  .local-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fe0c3;display:inline-block}
+  .bar1 .spacer{flex:1}
+  .bar2{min-height:52px;background:#f7f8f8;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:6px 18px;flex-wrap:wrap}
+  .stat{display:flex;flex-direction:column;line-height:1.15;padding:2px 14px 2px 0;border-right:1px solid var(--line);margin-right:4px}
+  .stat:last-of-type{border-right:none}
+  .stat b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--ink-mute)}
+  .stat.danger b{color:var(--danger)}
+  .bar2 .spacer{flex:1}
+
+  button{font:inherit;cursor:pointer;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:5px 12px;border-radius:4px;font-size:13px;white-space:nowrap;transition:background-color .12s,color .12s}
+  button:hover{background:var(--ink);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-deep)}
+  button.ghost{border-color:var(--line);color:var(--ink-soft)}
+  button.ghost:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.danger-ghost{border-color:var(--danger);color:var(--danger);background:transparent}
+  button.danger-ghost:hover{background:var(--danger);color:#fff}
+  button.small{padding:2px 8px;font-size:12px}
+
+  main{display:grid;grid-template-columns:420px 1fr;align-items:start}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .col-left{border-right:1px solid var(--line);padding:18px;background:var(--bg)}
+  .col-right{padding:18px;min-width:0}
+
+  h2{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  h2 .num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;letter-spacing:0}
+  .hint{font-size:12px;color:var(--ink-mute);margin:6px 0 10px}
+
+  textarea{width:100%;font:inherit;font-size:13px;resize:vertical;border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:8px 10px;color:var(--ink);line-height:1.6}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  input[type=text]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:5px 9px;background:var(--paper);color:var(--ink)}
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  input[type=number]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--paper);color:var(--ink);width:62px}
+  input[type=number]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--paper);max-width:100%}
+  input[type=checkbox]{accent-color:var(--accent)}
+
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}
+  fieldset{border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-top:14px;background:var(--paper)}
+  legend{font-size:12px;color:var(--ink-soft);padding:0 6px;font-weight:600}
+
+  .msg{padding:7px 12px;border-radius:4px;font-size:12.5px;margin:10px 0 0;display:none;line-height:1.6}
+  .msg.warn{display:block;background:var(--warn-bg);color:var(--warn)}
+  .msg.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+
+  .table-wrap{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:auto}
+  .table-wrap.tall{max-height:calc(100vh - 280px)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  thead th{position:sticky;top:0;background:#f7f8f8;z-index:2;text-align:left;font-size:12px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid var(--ink);padding:7px 10px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--line);padding:5px 10px;vertical-align:middle}
+  tbody tr:hover{background:var(--accent-hl)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.dev{background:var(--warn-bg);color:var(--warn);font-weight:700}
+  td input[type=text]{width:100%;min-width:100px}
+  td input[type=number]{width:60px}
+  .empty-tip{font-size:12px;color:var(--ink-mute);padding:8px 2px}
+  .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;white-space:nowrap}
+  .badge.warn{background:var(--warn-bg);color:var(--warn)}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+
+  .obj-list{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
+  .obj-list li{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:4px 6px 4px 10px;font-size:13px}
+  .obj-list li span{flex:1;word-break:break-all}
+  .obj-list li button{border:none;background:transparent;color:var(--ink-mute);padding:0 4px;font-size:15px;line-height:1}
+  .obj-list li button:hover{background:transparent;color:var(--danger)}
+
+  .cell-score{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+  .cell-score label{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--ink-mute);cursor:pointer;white-space:nowrap}
+  .cell-grade{width:auto;min-width:64px}
+  .cell-fixed{font-weight:700;font-variant-numeric:tabular-nums}
+  .cell-note{font-size:10px;color:var(--ink-mute)}
+
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:4px;margin:0 18px 18px;padding:16px 18px}
+  @media (max-width:980px){.section{margin:0 12px 14px}}
+  .scroll{overflow:auto}
+  .rank-row td{background:#f0f4f5;font-weight:600;color:var(--ink-soft)}
+
+  footer{padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;border-top:1px solid var(--line);margin-top:2px}
+  footer b{color:var(--ink-soft)}
+
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform:2s;z-index:99}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
+  .modal-mask.show{display:flex}
+  .modal{background:var(--paper);border-radius:6px;padding:20px 22px;width:min(620px,94vw);max-height:82vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{font-size:15px;margin-bottom:12px}
+  .modal .row{justify-content:flex-end;margin-top:16px}
+  .help-body p{font-size:13px;line-height:1.75;margin-bottom:10px;color:var(--ink-soft)}
+  .help-body b{color:var(--ink)}
+  .help-body code{background:#f1f3f4;padding:0 4px;border-radius:3px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar1">
+    <h1>评分汇总工具</h1>
+    <span class="local-badge">完全本地运行 · 数据不出本机</span>
+    <span class="spacer"></span>
+    <span style="font-size:12px;color:#cfe8ea">工作人员用 · 导入各位专家的导出文本后自动汇总</span>
+    <button id="btnHelp" style="background:transparent;border-color:rgba(255,255,255,.55);color:#fff">使用说明</button>
+  </div>
+  <div class="bar2">
+    <div class="stat"><b id="stObj">0</b><span>被评对象</span></div>
+    <div class="stat"><b id="stExperts">0</b><span>已录专家</span></div>
+    <div class="stat danger"><b id="stDev">0</b><span>偏离预警</span></div>
+    <div class="spacer"></div>
+    <button class="ghost" id="btnExportCsv">导出汇总 CSV</button>
+    <button class="ghost" id="btnBackup">备份全部数据</button>
+    <button class="ghost" id="btnRestore">恢复备份</button>
+    <button class="danger-ghost" id="btnWipe">清空全部数据</button>
+    <input type="file" id="fileRestore" accept=".json" hidden>
+  </div>
+</header>
+
+<main>
+  <!-- 左栏 -->
+  <section class="col-left">
+    <h2><span class="num">1</span>项目与评分方式</h2>
+    <div class="row">
+      <span style="font-size:13px;white-space:nowrap">项目名称</span>
+      <input type="text" id="projName" placeholder="如：2026 年中职专业评估" style="flex:1;min-width:0">
+    </div>
+    <div class="row mt8">
+      <span style="font-size:13px;white-space:nowrap">评分方式</span>
+      <select id="modeSel" style="flex:1;min-width:0">
+        <option value="detail">细项指标打分</option>
+        <option value="overall">总体评分＋是否推荐</option>
+        <option value="grade">等第制</option>
+      </select>
+    </div>
+    <div id="gradeBox" style="display:none">
+      <h2 class="mt20">等第设置</h2>
+      <textarea id="gradesInput" rows="4" placeholder="每行一个等第，从高到低，例如：&#10;优秀&#10;良好&#10;合格&#10;不合格&#10;&#10;或用字母：A / B / C / D"></textarea>
+      <p class="hint">等第名称和个数都可以自己定，排名与汇总按此顺序从高到低。</p>
+    </div>
+
+    <h2 class="mt20"><span class="num">2</span>被评对象</h2>
+    <textarea id="objText" rows="3" placeholder="批量粘贴被评学校/单位/项目，每行一个，例如：&#10;上海市工业技术学校&#10;上海市现代职业技术学校"></textarea>
+    <div class="row mt8">
+      <button class="primary" id="btnAddObjs" style="flex:1">添加被评对象</button>
+    </div>
+    <ul class="obj-list" id="objList"></ul>
+    <p class="hint">专家将对列表中的每个对象分别打分。</p>
+
+    <div id="critBox">
+      <h2 class="mt20"><span class="num">3</span>评分指标</h2>
+      <textarea id="critText" rows="3" placeholder="每行一条：指标名称 ⇥ 满分 ⇥ 权重（权重可省略，默认 1）"></textarea>
+      <div class="row mt8">
+        <button class="ghost" id="btnImportCrit" style="flex:1">导入指标（追加）</button>
+      </div>
+      <div class="table-wrap mt8">
+        <table>
+          <thead><tr><th style="width:26px">#</th><th>指标名称</th><th style="width:56px">满分</th><th style="width:56px">权重</th><th style="width:50px">操作</th></tr></thead>
+          <tbody id="critTbody"></tbody>
+        </table>
+      </div>
+      <div class="row mt8">
+        <button class="small" id="btnAddCrit">＋ 添加</button>
+        <button class="small ghost" id="btnExample">示例</button>
+        <button class="small danger-ghost" id="btnClearCrit">清空</button>
+      </div>
+    </div>
+
+    <fieldset id="devFieldset">
+      <legend>偏离预警设置</legend>
+      <div class="row">
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="optDrop" checked> 去最高最低后求均分
+        </label>
+      </div>
+      <div class="row mt8">
+        <select id="optMode">
+          <option value="abs">与均分差值超过</option>
+          <option value="z">超均值的标准差倍数</option>
+        </select>
+        <input type="number" id="optVal" value="5" min="0" step="0.5" style="width:64px">
+      </div>
+      <p class="hint" style="margin-bottom:0">触发预警的分数会标黄，提示复核登分错误或独立意见。</p>
+    </fieldset>
+  </section>
+
+  <!-- 右栏：评分矩阵 -->
+  <section class="col-right">
+    <h2><span class="num">4</span>评分矩阵（行＝专家，列＝被评对象）</h2>
+    <div class="row">
+      <input type="text" id="newExpertName" placeholder="专家姓名" style="flex:1;min-width:140px">
+      <button class="primary" id="btnAddExpert">添加专家</button>
+      <button class="small danger-ghost" id="btnClearExperts">清空专家</button>
+    </div>
+    <div id="matrixMsg" class="msg"></div>
+    <div class="table-wrap tall mt8">
+      <table id="matrixTable"></table>
+    </div>
+
+    <h2 class="mt20">导入专家评分（主要入口）</h2>
+    <textarea id="scoreText" rows="4" placeholder="粘贴 03 号「专家评分工具」导出的文本，可一次粘贴多位专家（每个导出块一位专家），同名专家自动覆盖：&#10;【专家评分工具·导出】&#10;【评分方式】总体评分＋是否推荐&#10;【专家】张教授&#10;【得分】&#10;甲学校 ⇥ 88 ⇥ 是 …&#10;也可以不用导出块，直接每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …（需先添加专家与被评对象）"></textarea>
+    <div class="row mt8">
+      <button class="ghost" id="btnImportScores">导入评分</button>
+      <span class="hint" style="margin:0">已录 <b id="expCountInline">0</b> 位专家 × <b id="objCountInline">0</b> 个对象。</span>
+    </div>
+    <div id="scoreMsg" class="msg"></div>
+  </section>
+</main>
+
+<section class="section">
+  <h2><span class="num">5</span>评分汇总（按被评对象）</h2>
+  <div class="row">
+    <span id="objViewWrap" style="display:none;font-size:13px;white-space:nowrap">细项查看对象</span>
+    <select id="objViewSel" style="display:none"></select>
+    <span class="hint" style="margin:0" id="sumHint"></span>
+  </div>
+  <div id="devMsg" class="msg"></div>
+  <div class="scroll mt8">
+    <table id="sumTable"></table>
+  </div>
+</section>
+
+<section class="section">
+  <h2><span class="num">6</span>专家总览（含每个对象上的排名）</h2>
+  <div class="scroll">
+    <table id="expSumTable"></table>
+  </div>
+</section>
+
+<footer>
+  <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份全部数据」导出 JSON 存档。<br>
+  <b>配合使用：</b>各位专家在「03 专家评分工具」中打分并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。
+</footer>
+
+<div id="toast"></div>
+
+<div class="modal-mask" id="helpMask">
+  <div class="modal">
+    <h3>使用说明</h3>
+    <div class="help-body">
+      <p><b>第一步 · 建项目。</b>填项目名称，选好<b>评分方式</b>：细项指标打分（按指标逐项）、总体评分＋是否推荐（一个分数加推荐勾选）、等第制（等第名称自己定，如 A/B/C/D 或 优秀/良好/合格）。一个项目一种方式。</p>
+      <p><b>第二步 · 录被评对象。</b>把本次评审涉及的学校/单位/项目批量粘贴进去（每行一个）。专家将对每个对象分别打分。</p>
+      <p><b>第三步 · 导入专家评分。</b>各位专家在「03 专家评分工具」打完分后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评分」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工打分，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
+      <p><b>第四步 · 看汇总。</b>「评分汇总」按被评对象给出均分、去高低均分、最高/最低、标准差；总体模式附推荐人数与推荐率，等第模式附各等第人数和多数等第。细项模式还可在上方切换对象，查看每个指标的逐专家对比，偏离均分超阈值的分数自动<b>标黄</b>。</p>
+      <p><b>第五步 · 看总览与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；「导出汇总 CSV」含汇总与总览两张表。</p>
+      <p><b>与 03 号工具配合。</b>03 号是专家用打分表（细项/总体＋推荐/等第三种方式，各带示例），专家填完点「导出给汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总。一个项目全体专家应使用同一种评分方式，导入时会自动以导出文本为准切换。</p>
+      <p><b>数据安全。</b>本工具不联网，所有数据只存在当前浏览器本地。清除浏览器站点数据会删除全部内容，请定期点「备份全部数据」导出 JSON 存档。</p>
+    </div>
+    <div class="row"><button class="primary" id="helpClose">知道了</button></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* =========================================================
+   专家评审评分汇总工具 —— 纯本地实现
+   多被评对象 × 多专家 × 三种评分方式（细项/总体+推荐/等第）
+   数据仅存放于 localStorage，无任何网络请求
+   ========================================================= */
+const LS_KEY = "expert_summary_tool_data_v2";
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.objects) && Array.isArray(s.experts)){
+        /* JSON 序列化会把 NaN 变成 null，读回时统一还原为 NaN */
+        Object.values(s.scores||{}).forEach(sc=>{
+          sc.overall = (sc.overall==null) ? NaN : +sc.overall;
+          sc.items = (sc.items||[]).map(v => (v==null) ? NaN : +v);
+          if(sc.rec == null) sc.rec = null;
+          if(sc.grade == null) sc.grade = "";
+        });
+        return s;
+      }
+    }
+  }catch(e){}
+  return {
+    project:"", mode:"detail",
+    grades:["优秀","良好","合格","不合格"],
+    criteria:[], objects:[], experts:[],
+    scores:{},
+    settings:{drop:true, devMode:"abs", val:5}
+  };
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmt(x, d){ return (x==null||isNaN(x)) ? "—" : (+x).toFixed(d==null?1:d); }
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime||"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- 数据访问 ---------- */
+function scoreCell(eid, oid){
+  const k = eid + "|" + oid;
+  if(!state.scores[k]) state.scores[k] = {items:[], overall:NaN, rec:null, grade:""};
+  return state.scores[k];
+}
+function weightedFromItems(items){
+  let wS = 0, wAcc = 0;
+  state.criteria.forEach((c,j)=>{
+    const v = items ? items[j] : NaN;
+    if(!isNaN(v)){ wS += c.weight; wAcc += (v/c.max)*c.weight; }
+  });
+  return wS ? wAcc/wS*100 : NaN;
+}
+/* 某专家在某对象的矩阵得分（细项模式优先用细项加权） */
+function cellScore(e, o){
+  const sc = scoreCell(e.id, o.id);
+  if(state.mode === "detail"){
+    const w = weightedFromItems(sc.items);
+    if(!isNaN(w)) return w;
+    return sc.overall;
+  }
+  return sc.overall;
+}
+
+/* ---------- 项目设置 ---------- */
+$("#projName").oninput = e=>{ state.project = e.target.value; save(); };
+$("#modeSel").onchange = e=>{ state.mode = e.target.value; save(); renderAll(); };
+$("#gradesInput").onchange = e=>{
+  const gs = e.target.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  state.grades = gs.length ? gs : ["优秀","良好","合格","不合格"];
+  save(); renderMatrix(); renderSum(); renderOverview();
+};
+$("#optDrop").onchange = e=>{ state.settings.drop = e.target.checked; save(); renderSum(); };
+$("#optMode").onchange = e=>{ state.settings.devMode = e.target.value; save(); renderSum(); };
+$("#optVal").oninput = e=>{ state.settings.val = +e.target.value || 0; save(); renderSum(); };
+
+/* ---------- 被评对象 ---------- */
+$("#btnAddObjs").onclick = ()=>{
+  const names = $("#objText").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length){ toast("请先粘贴被评对象"); return; }
+  let added = 0;
+  names.forEach(n=>{
+    if(!state.objects.some(o=>o.name===n)){ state.objects.push({id:uid(), name:n}); added++; }
+  });
+  $("#objText").value = "";
+  save(); renderAll();
+  toast("已添加 "+added+" 个被评对象"+(added<names.length?"（重复的已跳过）":""));
+};
+$("#objList").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const o = state.objects.find(x=>x.id===b.dataset.oid); if(!o) return;
+  if(!confirm("删除被评对象「"+o.name+"」？其全部评分也会删除。")) return;
+  state.objects = state.objects.filter(x=>x.id!==o.id);
+  Object.keys(state.scores).forEach(k=>{ if(k.endsWith("|"+o.id)) delete state.scores[k]; });
+  save(); renderAll();
+});
+function renderObjects(){
+  const list = $("#objList");
+  if(!state.objects.length){
+    list.innerHTML = '<li class="empty-tip" style="border:none;background:transparent">尚未添加被评对象</li>';
+  }else{
+    list.innerHTML = state.objects.map((o,i)=>
+      '<li><span>'+(i+1)+'. '+esc(o.name)+'</span><button title="删除" data-oid="'+o.id+'">×</button></li>'
+    ).join("");
+  }
+  $("#stObj").textContent = state.objects.length;
+  $("#objCountInline").textContent = state.objects.length;
+  $("#objViewSel").innerHTML = state.objects.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join("");
+}
+
+/* ---------- 指标（细项模式） ---------- */
+$("#btnImportCrit").onclick = ()=>{
+  const txt = $("#critText").value;
+  if(!txt.trim()){ toast("请先粘贴指标文本"); return; }
+  let r;
+  if(/【\s*得分\s*】/.test(txt)){
+    showMsg("#scoreMsg","warn","这段文本含得分数据，请在右侧导入框粘贴并点「导入评分」；此处只导入指标");
+    const crit = [];
+    let inCrit = false;
+    txt.split(/\r?\n/).forEach(line=>{
+      const t = line.trim();
+      if(/^【\s*指标\s*】$/.test(t)){ inCrit = true; return; }
+      if(/^【/.test(t)){ inCrit = false; return; }
+      if(inCrit) crit.push(t);
+    });
+    r = parseCritLines(crit);
+  }else{
+    r = parseCritLines(txt.split(/\r?\n/));
+  }
+  $("#critText").value = "";
+  save(); renderAll();
+  toast("已导入 "+r.added+" 项指标"+(r.dup?"（"+r.dup+" 项重名已沿用现有指标）":"")+(r.bad?"，跳过 "+r.bad+" 行":""));
+};
+function parseExchange(txt){
+  if(!/【\s*(指标|得分)\s*】/.test(txt)) return null;
+  const crit = [], score = [];
+  let mode = null;
+  txt.split(/\r?\n/).forEach(line=>{
+    line = line.trim();
+    if(!line) return;
+    if(/^【\s*指标\s*】$/.test(line)){ mode = "c"; return; }
+    if(/^【\s*得分\s*】$/.test(line)){ mode = "s"; return; }
+    if(mode === "c") crit.push(line);
+    else if(mode === "s") score.push(line);
+  });
+  return { critLines: crit, scoreLines: score };
+}
+function parseCritLines(lines){
+  let added = 0, bad = 0, dup = 0;
+  lines.forEach(line=>{
+    const p = line.split(/\t|,|，|\|/).map(x=>x.trim());
+    if(!p[0]) return;
+    const max = parseFloat(p[1]), w = parseFloat(p[2]);
+    if(isNaN(max) || max <= 0){ bad++; return; }
+    if(state.criteria.some(c=>c.name===p[0])){ dup++; return; }
+    state.criteria.push({id:uid(), name:p[0], max:max, weight:isNaN(w)?1:w});
+    added++;
+  });
+  return {added, bad, dup};
+}
+$("#btnAddCrit").onclick = ()=>{
+  state.criteria.push({id:uid(), name:"指标名称", max:10, weight:1});
+  save(); renderAll();
+};
+$("#btnClearCrit").onclick = ()=>{
+  if(!state.criteria.length) return;
+  if(!confirm("清空全部指标？")) return;
+  state.criteria = [];
+  Object.values(state.scores).forEach(sc=>sc.items = []);
+  save(); renderAll();
+};
+$("#btnExample").onclick = ()=>{
+  if(!confirm("将载入示例项目（3 个被评对象、5 项指标、4 位专家），替换当前数据，继续？（可先备份）")) return;
+  state.project = "中职专业评估（示例）";
+  state.mode = "detail";
+  state.criteria = [
+    {id:uid(), name:"人才培养目标与定位", max:30, weight:0.25},
+    {id:uid(), name:"师资队伍", max:30, weight:0.25},
+    {id:uid(), name:"教学条件与利用", max:20, weight:0.20},
+    {id:uid(), name:"教学建设与改革", max:20, weight:0.20},
+    {id:uid(), name:"培养质量与社会评价", max:20, weight:0.10}
+  ];
+  state.objects = [{id:uid(), name:"甲学校"},{id:uid(), name:"乙学校"},{id:uid(), name:"丙学校"}];
+  state.experts = [{id:uid(), name:"张教授"},{id:uid(), name:"李教授"},{id:uid(), name:"王老师"},{id:uid(), name:"赵主任"}];
+  state.scores = {};
+  state.experts.forEach((e,i)=>{
+    state.objects.forEach((o,j)=>{
+      const items = state.criteria.map((c,k)=>{
+        const v = Math.round(c.max*(0.78 + 0.06*Math.sin(i*1.9+j*1.3+k*0.8) + (j===1?0.06:0)));
+        return Math.max(0, Math.min(c.max, v));
+      });
+      state.scores[e.id+"|"+o.id] = {items, overall:NaN, rec:null, grade:""};
+    });
+  });
+  save(); renderAll();
+  toast("示例已载入（细项模式，含 3 对象 × 4 专家）");
+};
+$("#critTbody").addEventListener("input", e=>{
+  const el = e.target;
+  const c = state.criteria.find(x=>x.id===el.dataset.cid);
+  if(!c) return;
+  if(el.dataset.f === "name") c.name = el.value;
+  else if(el.dataset.f === "max") c.max = +el.value || 0;
+  else if(el.dataset.f === "weight") c.weight = +el.value || 0;
+  save(); renderMatrix(); renderSum();
+});
+$("#critTbody").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(!confirm("删除该指标？")) return;
+  const idx = state.criteria.findIndex(c=>c.id===b.dataset.cid);
+  if(idx < 0) return;
+  state.criteria.splice(idx,1);
+  Object.values(state.scores).forEach(sc=>sc.items.splice(idx,1));
+  save(); renderAll();
+});
+function renderCrit(){
+  const tb = $("#critTbody");
+  if(!state.criteria.length){
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-mute);padding:20px 0">暂无指标</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.criteria.map((c,i)=>
+    '<tr><td class="hint" style="margin:0">'+(i+1)+'</td>'
+    +'<td><input type="text" data-cid="'+c.id+'" data-f="name" value="'+esc(c.name)+'"></td>'
+    +'<td><input type="number" data-cid="'+c.id+'" data-f="max" min="0" value="'+c.max+'"></td>'
+    +'<td><input type="number" data-cid="'+c.id+'" data-f="weight" min="0" step="0.05" value="'+c.weight+'"></td>'
+    +'<td><button class="small danger-ghost" data-cid="'+c.id+'">删除</button></td></tr>'
+  ).join("");
+}
+
+/* ---------- 专家 ---------- */
+$("#btnAddExpert").onclick = ()=>{
+  const name = $("#newExpertName").value.trim();
+  if(!name){ toast("请填写专家姓名"); return; }
+  if(state.experts.some(e=>e.name===name)){ toast("已存在同名专家，请直接在矩阵中打分"); return; }
+  state.experts.push({id:uid(), name});
+  $("#newExpertName").value = "";
+  save(); renderAll();
+  toast("已添加专家「"+name+"」");
+};
+$("#btnClearExperts").onclick = ()=>{
+  if(!state.experts.length) return;
+  if(!confirm("清空全部 "+state.experts.length+" 位专家及其评分？")) return;
+  state.experts = [];
+  state.scores = {};
+  save(); renderAll();
+};
+
+/* ---------- 评分矩阵 ---------- */
+function cellHtml(e, o){
+  const sc = scoreCell(e.id, o.id);
+  if(state.mode === "grade"){
+    const opts = '<option value="">—</option>' + state.grades.map(g=>'<option value="'+esc(g)+'"'+(sc.grade===g?" selected":"")+'>'+esc(g)+'</option>').join("");
+    return '<select class="cell-grade" data-eid="'+e.id+'" data-oid="'+o.id+'" data-f="grade">'+opts+'</select>';
+  }
+  if(state.mode === "detail"){
+    const w = weightedFromItems(sc.items);
+    if(!isNaN(w)){
+      return '<span class="cell-fixed">'+w.toFixed(1)+'</span><div class="cell-note">细项已录</div>';
+    }
+  }
+  const recBox = state.mode === "overall"
+    ? '<label><input type="checkbox" data-eid="'+e.id+'" data-oid="'+o.id+'" data-f="rec"'+(sc.rec?" checked":"")+'>推荐</label>'
+    : "";
+  const v = isNaN(sc.overall) ? "" : sc.overall;
+  return '<div class="cell-score"><input type="number" data-eid="'+e.id+'" data-oid="'+o.id+'" data-f="overall" min="0" placeholder="—" value="'+v+'">'+recBox+'</div>';
+}
+function renderMatrix(){
+  const t = $("#matrixTable");
+  $("#stExperts").textContent = state.experts.length;
+  $("#expCountInline").textContent = state.experts.length;
+  if(!state.experts.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">先「添加专家」，再在被评对象列下逐格打分。</td></tr>';
+    return;
+  }
+  if(!state.objects.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">请先在左侧添加被评对象。</td></tr>';
+    return;
+  }
+  let h = "<thead><tr><th style=\"min-width:96px\">专家＼对象</th>";
+  state.objects.forEach(o=>h += "<th>"+esc(o.name)+"</th>");
+  h += "<th style=\"width:56px\">操作</th></tr></thead><tbody>";
+  state.experts.forEach(e=>{
+    h += "<tr><td style=\"font-weight:600;white-space:nowrap\">"+esc(e.name)+"</td>";
+    state.objects.forEach(o=>{
+      const dev = isCellDev(e, o);
+      h += "<td"+(dev?" class=\"dev\"":"")+">"+cellHtml(e,o)+"</td>";
+    });
+    h += "<td><button class=\"small danger-ghost\" data-deleid=\""+e.id+"\">删</button></td></tr>";
+  });
+  h += "</tbody>";
+  t.innerHTML = h;
+  $("#stDev").textContent = countDeviations();
+}
+$("#matrixTable").addEventListener("input", e=>{
+  const el = e.target;
+  if(el.dataset.eid == null) return;
+  const sc = scoreCell(el.dataset.eid, el.dataset.oid);
+  if(el.dataset.f === "overall") sc.overall = (el.value==="") ? NaN : (+el.value || 0);
+  save(); renderSum(); renderOverview();
+});
+$("#matrixTable").addEventListener("change", e=>{
+  const el = e.target;
+  if(el.dataset.eid == null) return;
+  const sc = scoreCell(el.dataset.eid, el.dataset.oid);
+  if(el.dataset.f === "rec"){ sc.rec = el.checked; save(); renderSum(); renderOverview(); }
+  if(el.dataset.f === "grade"){ sc.grade = el.value; save(); renderSum(); renderOverview(); }
+});
+$("#matrixTable").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const ex = state.experts.find(x=>x.id===b.dataset.deleid); if(!ex) return;
+  if(!confirm("删除专家「"+ex.name+"」及其全部评分？")) return;
+  state.experts = state.experts.filter(x=>x.id!==ex.id);
+  Object.keys(state.scores).forEach(k=>{ if(k.startsWith(ex.id+"|")) delete state.scores[k]; });
+  save(); renderAll();
+});
+
+/* ---------- 导入专家评分 ---------- */
+$("#btnImportScores").onclick = ()=>{
+  const txt = $("#scoreText").value;
+  if(!txt.trim()){ toast("请先粘贴文本"); return; }
+  const blocks = parseExpertBlocks(txt);
+  if(blocks.length){
+    const res = applyExpertBlocks(blocks);
+    $("#scoreText").value = "";
+    save(); renderAll();
+    showMsg("#scoreMsg", res.warn.length?"warn":"ok", res.msg+(res.warn.length?("；⚠ "+res.warn.join("、")):""));
+    return;
+  }
+  if(/【\s*(指标|得分|专家|评分方式)\s*】/.test(txt)){
+    showMsg("#scoreMsg","warn","文本里有【】段但不是 03 号工具的导出格式，请在 03 号「专家评分工具」里重新导出");
+    return;
+  }
+  if(!state.objects.length){ toast("请先添加被评对象"); return; }
+  const r = importMatrixLines(txt.split(/\r?\n/));
+  $("#scoreText").value = "";
+  save(); renderAll();
+  showMsg("#scoreMsg", r.warn.length?"warn":"ok",
+    "已导入 "+r.n+" 位专家评分（按被评对象顺序对应"+(r.rep?"，覆盖同名 "+r.rep+" 位）":")")
+    +(r.warn.length?("；⚠ 列数与对象数不一致："+r.warn.join("、")):""));
+};
+/* 解析 03 号工具导出文本，支持一次粘贴多个导出块 */
+function parseExpertBlocks(txt){
+  const blocks = [];
+  let cur = null, sec = null;
+  txt.split(/\r?\n/).forEach(line=>{
+    const t = line.trim();
+    if(!t) return;
+    if(t === "【专家评分工具·导出】"){ cur = {modeLabel:"", expert:"", critLines:[], gradeLine:"", scoreLines:[]}; blocks.push(cur); sec = null; return; }
+    if(!cur) return;
+    let m;
+    if(m = t.match(/^【评分方式】\s*(.+)$/)) return void(cur.modeLabel = m[1].trim());
+    if(m = t.match(/^【专家】\s*(.+)$/)) return void(cur.expert = m[1].trim());
+    if(/^【指标】$/.test(t)){ sec = "crit"; return; }
+    if(/^【等第】$/.test(t)){ sec = "grade"; return; }
+    if(/^【被评对象】$/.test(t)){ sec = null; return; }
+    if(/^【得分】$/.test(t)){ sec = "score"; return; }
+    if(sec === "crit") cur.critLines.push(t);
+    else if(sec === "grade" && !cur.gradeLine) cur.gradeLine = t;
+    else if(sec === "score") cur.scoreLines.push(t);
+  });
+  return blocks;
+}
+/* ---------- 批量导入 ---------- */
+/* 应用导出块：按名称归并专家/对象/指标，同名覆盖 */
+function applyExpertBlocks(blocks){
+  const MODE_FROM_LABEL = {"细项指标打分":"detail","总体评分＋是否推荐":"overall","等第制":"grade"};
+  const warn = [], names = [];
+  let modeSwitched = false, repN = 0;
+  blocks.forEach(b=>{
+    const mode = MODE_FROM_LABEL[b.modeLabel];
+    if(!mode){ warn.push("无法识别的评分方式「"+(b.modeLabel||"空")+"」，已跳过"); return; }
+    if(state.mode !== mode){ state.mode = mode; modeSwitched = true; }
+    if(b.gradeLine && mode === "grade"){
+      const gs = b.gradeLine.split(/\t|,|，/).map(x=>x.trim()).filter(Boolean);
+      if(gs.length) state.grades = gs;
+    }
+    if(mode === "detail"){
+      /* 指标按名称对齐：缺失则追加，保持得分列与指标一一对应 */
+      if(!state.criteria.length){
+        b.critLines.forEach(line=>{
+          const p = line.split(/\t|,|，|\|/).map(x=>x.trim());
+          const max = parseFloat(p[1]), w = parseFloat(p[2]);
+          if(p[0] && !isNaN(max) && max > 0) state.criteria.push({id:uid(), name:p[0], max:max, weight:isNaN(w)?1:w});
+        });
+      }
+    }
+    const ename = b.expert;
+    if(!ename){ warn.push("导出块缺少【专家】姓名，已跳过其得分"); return; }
+    let e = state.experts.find(x=>x.name===ename);
+    if(!e){ e = {id:uid(), name:ename}; state.experts.push(e); }
+    else{ repN++; Object.keys(state.scores).forEach(k=>{ if(k.startsWith(e.id+"|")) delete state.scores[k]; }); }
+    names.push(ename);
+    b.scoreLines.forEach(line=>{
+      const p = line.split(/\t/).map(x=>x.trim());
+      if(!p[0]) return;
+      let o = state.objects.find(x=>x.name===p[0]);
+      if(!o){ o = {id:uid(), name:p[0]}; state.objects.push(o); }
+      const sc = scoreCell(e.id, o.id);
+      if(mode === "detail"){
+        const items = new Array(state.criteria.length).fill(NaN);
+        const nc = Math.min(b.critLines.length, p.length-1);
+        for(let j=0; j<nc; j++){
+          const cp = b.critLines[j].split(/\t|,|，|\|/).map(x=>x.trim());
+          const idx = state.criteria.findIndex(c=>c.name===cp[0]);
+          const v = parseFloat(p[j+1]);
+          if(idx >= 0 && !isNaN(v)) items[idx] = v;
+        }
+        sc.items = items;
+        sc.overall = NaN;
+      }else if(mode === "overall"){
+        const v = parseFloat(p[1]);
+        sc.overall = isNaN(v) ? NaN : v;
+        sc.rec = /^(是|推荐|y|yes|√|1)$/i.test(p[2]||"");
+      }else{
+        sc.grade = p[1] || "";
+      }
+    });
+  });
+  const msg = "已导入 "+names.length+" 位专家（"+names.join("、")+"）"
+    +(repN?"，覆盖同名 "+repN+" 位":"")
+    +(modeSwitched?"；评分方式已按导出文本切换为「"+state.mode+"」":"");
+  return {msg, warn};
+};
+function showMsg(sel, cls, text){
+  const m = $(sel);
+  m.className = "msg " + cls;
+  m.textContent = text;
+}
+</script><script>
+/* ---------- 统计 ---------- */
+function stats(vals){
+  const n = vals.length;
+  if(!n) return {avg:null, std:null, trim:null, max:null, min:null};
+  const avg = vals.reduce((a,b)=>a+b,0)/n;
+  const std = Math.sqrt(vals.reduce((a,b)=>a+(b-avg)*(b-avg),0)/n);
+  let trim = avg;
+  if(state.settings.drop && n >= 3){
+    const s = vals.slice().sort((a,b)=>a-b);
+    trim = s.slice(1,-1).reduce((a,b)=>a+b,0)/(n-2);
+  }
+  return {avg, std, trim, max:Math.max(...vals), min:Math.min(...vals)};
+}
+function isDev(v, st){
+  if(v==null || isNaN(v) || st.avg==null) return false;
+  const th = state.settings.val;
+  if(state.settings.devMode === "z"){
+    if(!st.std) return false;
+    return Math.abs(v-st.avg) > th*st.std;
+  }
+  return Math.abs(v-st.avg) > th;
+}
+function isCellDev(e, o){
+  if(state.mode === "grade") return false;
+  const v = cellScore(e, o);
+  if(isNaN(v)) return false;
+  const vals = state.experts.map(x=>cellScore(x, o)).filter(x=>!isNaN(x));
+  return isDev(v, stats(vals));
+}
+function countDeviations(){
+  let n = 0;
+  state.experts.forEach(e=>state.objects.forEach(o=>{ if(isCellDev(e,o)) n++; }));
+  return n;
+}
+/* 非 03 文本的批量导入：每行 = 姓名 ⇥ 对象1 ⇥ 对象2 …（按对象顺序） */
+function importMatrixLines(lines){
+  const nobj = state.objects.length;
+  let n = 0, rep = 0;
+  const warn = [];
+  lines.forEach(line=>{
+    const p = line.trim().split(/\t|,|，/).map(x=>x.trim());
+    if(!p[0]) return;
+    let e = state.experts.find(x=>x.name===p[0]);
+    if(!e){ e = {id:uid(), name:p[0]}; state.experts.push(e); }
+    else rep++;
+    state.objects.forEach((o,j)=>{
+      const sc = scoreCell(e.id, o.id);
+      const raw = (p[j+1]||"").trim();
+      if(state.mode === "grade"){
+        const g = state.grades.find(x=>x===raw);
+        sc.grade = g || "";
+      }else{
+        const pv = parseFloat(raw); sc.overall = (raw==="" || isNaN(pv)) ? NaN : pv;
+        if(state.mode === "overall"){
+          sc.rec = /^(是|推荐|y|yes|√|1)$/i.test((p[j+1+nobj]||"").trim());
+        }
+      }
+    });
+    if(p.length-1 < nobj) warn.push(p[0]+"（"+(p.length-1)+" 列，应为 "+nobj+" 列）");
+    n++;
+  });
+  return {n, rep, warn};
+}
+
+/* ---------- 评分汇总 ---------- */
+$("#objViewSel").onchange = ()=>{ renderSum(); };
+function renderSum(){
+  const t = $("#sumTable"), msg = $("#devMsg");
+  if(!state.objects.length || !state.experts.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">添加被评对象与专家并完成打分后，此处自动生成汇总。</td></tr>';
+    msg.className = "msg"; msg.textContent = "";
+    renderCritSum();
+    return;
+  }
+  let h = "<thead><tr><th>被评对象</th>";
+  if(state.mode === "grade") h += "<th>已评人数</th>";
+  else h += "<th>有效评分</th><th>均分</th><th>去高低均分</th><th>最高</th><th>最低</th><th>标准差</th>";
+  if(state.mode === "overall") h += "<th>推荐数</th><th>推荐率</th>";
+  if(state.mode === "grade") state.grades.forEach(g=>h += "<th>"+esc(g)+"</th>"), h += "<th>多数等第</th>";
+  h += "</tr></thead><tbody>";
+  state.objects.forEach(o=>{
+    const scores = state.experts.map(e=>cellScore(e,o)).filter(v=>!isNaN(v));
+    const st = stats(scores);
+    h += "<tr><td style=\"font-weight:600\">"+esc(o.name)+"</td>";
+    if(state.mode === "grade"){
+      h += "<td class=\"num\">"+state.experts.filter(e=>scoreCell(e.id,o.id).grade).length+"</td>";
+    }else{
+      h += "<td class=\"num\">"+scores.length+"</td>"
+        + "<td class=\"num\"><b>"+fmt(st.avg)+"</b></td><td class=\"num\">"+fmt(st.trim)+"</td>"
+        + "<td class=\"num\">"+fmt(st.max,0)+"</td><td class=\"num\">"+fmt(st.min,0)+"</td><td class=\"num\">"+fmt(st.std,2)+"</td>";
+    }
+    if(state.mode === "overall"){
+      let rec = 0;
+      state.experts.forEach(e=>{ if(scoreCell(e.id,o.id).rec) rec++; });
+      h += "<td class=\"num\">"+rec+"</td><td class=\"num\">"+(state.experts.length?Math.round(rec/state.experts.length*100)+"%":"—")+"</td>";
+    }
+    if(state.mode === "grade"){
+      const counts = state.grades.map(g=>state.experts.filter(e=>scoreCell(e.id,o.id).grade===g).length);
+      let best = "—", bestN = 0;
+      counts.forEach((c,i)=>{ if(c>bestN){ bestN = c; best = state.grades[i]; } });
+      counts.forEach(c=>h += "<td class=\"num\">"+(c||"—")+"</td>");
+      h += "<td><b>"+esc(best)+"</b>"+(bestN?"（"+bestN+" 人）":"")+"</td>";
+    }
+    h += "</tr>";
+  });
+  t.innerHTML = h + "</tbody>";
+
+  const devN = countDeviations();
+  if(state.mode !== "grade"){
+    if(devN){ msg.className = "msg warn"; msg.textContent = "⚠ 矩阵中有 "+devN+" 个分数与对应对象的均分偏离超过阈值，已标黄，建议复核登分错误或独立意见。"; }
+    else{ msg.className = "msg ok"; msg.textContent = "√ 未发现超阈值偏离分数。"; }
+  }else{ msg.className = "msg"; msg.textContent = ""; }
+  renderCritSum();
+}
+/* 细项模式的逐对象指标对比表 */
+function renderCritSum(){
+  const box = $("#sumTable");
+  if(state.mode !== "detail"){ $("#sumHint").textContent = ""; return; }
+  if(!state.criteria.length || !state.objects.length){
+    $("#sumHint").textContent = (!state.criteria.length ? "细项模式：请先在左侧录入指标。" : "");
+    return;
+  }
+  const oid = $("#objViewSel").value || state.objects[0].id;
+  const obj = state.objects.find(o=>o.id===oid);
+  if(!obj){ $("#sumHint").textContent = ""; return; }
+  const hasItems = state.experts.filter(e=>{
+    const sc = scoreCell(e.id, oid);
+    return sc.items.some(v=>!isNaN(v));
+  });
+  $("#sumHint").textContent = "「"+obj.name+"」逐指标对比（仅统计录了细项的专家，共 "+hasItems.length+" 位）：";
+  let h = "<thead><tr><th>指标</th><th>满分</th><th>权重</th>";
+  hasItems.forEach(e=>h += "<th>"+esc(e.name)+"</th>");
+  h += "<th>均分</th><th>去高低均分</th><th>标准差</th></tr></thead><tbody>";
+  state.criteria.forEach((c,j)=>{
+    h += "<tr><td><b>"+(j+1)+". "+esc(c.name)+"</b></td><td class=\"num\">"+c.max+"</td><td class=\"num\">"+c.weight+"</td>";
+    const vals = [];
+    hasItems.forEach(e=>{
+      const v = scoreCell(e.id, oid).items[j];
+      if(!isNaN(v)) vals.push(v);
+    });
+    const st = stats(vals);
+    hasItems.forEach(e=>{
+      const v = scoreCell(e.id, oid).items[j];
+      const dev = isDev(v, st);
+      h += "<td class=\"num"+(dev?" dev":"")+"\">"+(isNaN(v)?"—":v)+"</td>";
+    });
+    h += "<td class=\"num\"><b>"+fmt(st.avg)+"</b></td><td class=\"num\">"+fmt(st.trim)+"</td><td class=\"num\">"+fmt(st.std,2)+"</td></tr>";
+  });
+  h += "</tbody>";
+  /* 在对象汇总表后追加指标对比表 */
+  let sec = $("#critSumWrap");
+  if(!sec){
+    sec = document.createElement("div");
+    sec.id = "critSumWrap";
+    sec.className = "mt14";
+    box.parentNode.appendChild(sec);
+  }
+  sec.innerHTML = '<div class="scroll"><table>'+h+'</table></div>';
+}
+
+/* ---------- 专家总览 ---------- */
+function renderOverview(){
+  const t = $("#expSumTable");
+  if(!state.objects.length || !state.experts.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">数据齐全后显示专家总览。</td></tr>';
+    return;
+  }
+  const gradeRank = g => { const i = state.grades.indexOf(g); return i<0 ? 999 : i; };
+  let h = "<thead><tr><th>专家</th>";
+  state.objects.forEach(o=>h += "<th>"+esc(o.name)+"</th>");
+  h += "<th>平均</th></tr></thead><tbody>";
+  state.experts.forEach(e=>{
+    h += "<tr><td style=\"font-weight:600;white-space:nowrap\">"+esc(e.name)+"</td>";
+    let sum = 0, cnt = 0;
+    state.objects.forEach(o=>{
+      if(state.mode === "grade"){
+        const g = scoreCell(e.id, o.id).grade;
+        h += "<td class=\"num\">"+(g?esc(g):"—")+"</td>";
+      }else{
+        const v = cellScore(e, o);
+        if(!isNaN(v)){ sum += v; cnt++; }
+        h += "<td class=\"num\">"+(isNaN(v)?"—":v.toFixed(1))+"</td>";
+      }
+    });
+    h += "<td class=\"num\"><b>"+(state.mode==="grade"?"—":(cnt?fmt(sum/cnt):"—"))+"</b></td></tr>";
+  });
+  /* 排名行 */
+  h += "<tr class=\"rank-row\"><td>对象内排名</td>";
+  state.objects.forEach(o=>{
+    if(state.mode === "grade"){
+      const arr = state.experts.map(e=>({e, r:gradeRank(scoreCell(e.id,o.id).grade)})).filter(x=>x.r<999).sort((a,b)=>a.r-b.r);
+      const rankOf = {};
+      let lastR = -1, lastRank = 0;
+      arr.forEach((x,i)=>{
+        const rk = (x.r===lastR) ? lastRank : (lastRank = i+1, lastR = x.r, lastRank);
+        rankOf[x.e.id] = rk;
+      });
+      h += "<td class=\"num\">"+state.experts.map(e=>rankOf[e.id]||"—").join(" / ")+"</td>";
+    }else{
+      const arr = state.experts.map(e=>({e, v:cellScore(e,o)})).filter(x=>!isNaN(x.v)).sort((a,b)=>b.v-a.v);
+      const rankOf = {};
+      let lastV = null, lastRank = 0;
+      arr.forEach((x,i)=>{
+        const rk = (x.v===lastV) ? lastRank : (lastRank = i+1, lastV = x.v, lastRank);
+        rankOf[x.e.id] = rk;
+      });
+      h += "<td class=\"num\">"+state.experts.map(e=>rankOf[e.id]||"—").join(" / ")+"</td>";
+    }
+  });
+  h += "<td>—</td></tr>";
+  t.innerHTML = h + "</tbody>";
+}
+
+/* ---------- 导出 ---------- */
+function csvCell(sv){ sv=String(sv??""); return /[",\n]/.test(sv) ? '"'+sv.replace(/"/g,'""')+'"' : sv; }
+$("#btnExportCsv").onclick = ()=>{
+  if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
+  const lines = [];
+  lines.push("【按被评对象汇总】"+(state.project?(" 项目："+state.project):"")+"（评分方式：" + ({detail:"细项指标",overall:"总体评分+推荐",grade:"等第制"}[state.mode]) + "）");
+  let head = "被评对象,有效评分,均分,去高低均分,最高,最低,标准差";
+  if(state.mode === "overall") head += ",推荐数,推荐率";
+  if(state.mode === "grade") head += ","+state.grades.map(csvCell).join(",")+",多数等第";
+  lines.push(head);
+  state.objects.forEach(o=>{
+    const scores = state.experts.map(e=>cellScore(e,o)).filter(v=>!isNaN(v));
+    const st = stats(scores);
+    let row = [csvCell(o.name), scores.length, fmt(st.avg), fmt(st.trim), fmt(st.max,0), fmt(st.min,0), fmt(st.std,2)].join(",");
+    if(state.mode === "overall"){
+      let rec = 0;
+      state.experts.forEach(e=>{ if(scoreCell(e.id,o.id).rec) rec++; });
+      row += ","+rec+","+(state.experts.length?Math.round(rec/state.experts.length*100)+"%":"");
+    }
+    if(state.mode === "grade"){
+      const counts = state.grades.map(g=>state.experts.filter(e=>scoreCell(e.id,o.id).grade===g).length);
+      let best = "—", bestN = 0;
+      counts.forEach((c,i)=>{ if(c>bestN){ bestN = c; best = state.grades[i]; } });
+      row += ","+counts.join(",")+","+csvCell(best)+(bestN?"（"+bestN+" 人）":"");
+    }
+    lines.push(row);
+  });
+  lines.push("");
+  lines.push("【专家×对象矩阵】");
+  let mh = "专家";
+  state.objects.forEach(o=>mh += ","+csvCell(o.name));
+  mh += ",平均";
+  lines.push(mh);
+  state.experts.forEach(e=>{
+    let mr = csvCell(e.name);
+    let sum = 0, cnt = 0;
+    state.objects.forEach(o=>{
+      if(state.mode === "grade"){ mr += ","+csvCell(scoreCell(e.id,o.id).grade||""); }
+      else{
+        const v = cellScore(e,o);
+        if(!isNaN(v)){ sum += v; cnt++; }
+        mr += ","+(isNaN(v)?"":v.toFixed(1));
+      }
+    });
+    mr += ","+(state.mode==="grade"||!cnt?"":fmt(sum/cnt));
+    lines.push(mr);
+  });
+  if(state.mode === "detail" && state.criteria.length){
+    state.objects.forEach(o=>{
+      const hasItems = state.experts.filter(e=>scoreCell(e.id,o.id).items.some(v=>!isNaN(v)));
+      if(!hasItems.length) return;
+      lines.push("");
+      lines.push("【细项对比 · "+o.name+"】");
+      let ch = "指标,满分,权重";
+      hasItems.forEach(e=>ch += ","+csvCell(e.name));
+      ch += ",均分,去高低均分,标准差";
+      lines.push(ch);
+      state.criteria.forEach((c,j)=>{
+        const vals = hasItems.map(e=>scoreCell(e.id,o.id).items[j]).filter(v=>!isNaN(v));
+        const st = stats(vals);
+        let cr = csvCell(c.name)+","+c.max+","+c.weight;
+        hasItems.forEach(e=>{
+          const v = scoreCell(e.id,o.id).items[j];
+          cr += ","+(isNaN(v)?"":v);
+        });
+        cr += ","+fmt(st.avg)+","+fmt(st.trim)+","+fmt(st.std,2);
+        lines.push(cr);
+      });
+    });
+  }
+  download((state.project||"评审")+"-评分汇总.csv", "\ufeff"+lines.join("\n"), "text/csv;charset=utf-8");
+  toast("已导出汇总 CSV");
+};
+
+/* ---------- 备份 ---------- */
+$("#btnBackup").onclick = ()=>{
+  download("评分汇总数据备份-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(state,null,2), "application/json");
+  toast("已导出备份文件");
+};
+$("#btnRestore").onclick = ()=>$("#fileRestore").click();
+$("#fileRestore").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const o = JSON.parse(String(rd.result));
+      if(!o.objects || !o.experts) throw new Error("不是本工具的备份文件（或版本过旧）");
+      if(!confirm("恢复备份将覆盖当前浏览器中的全部数据，确定继续？")) return;
+      state = o;
+      if(!state.scores) state.scores = {};
+      Object.values(state.scores).forEach(sc=>{
+        sc.overall = (sc.overall==null) ? NaN : +sc.overall;
+        sc.items = (sc.items||[]).map(v => (v==null) ? NaN : +v);
+        if(sc.rec == null) sc.rec = null;
+        if(sc.grade == null) sc.grade = "";
+      });
+      save(); renderAll();
+      toast("备份已恢复");
+    }catch(err){ toast("恢复失败："+err.message); }
+  };
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+};
+$("#btnWipe").onclick = ()=>{
+  if(confirm("将清空本浏览器中保存的全部数据，且不可恢复。\n建议先「备份全部数据」。确认清空？")){
+    localStorage.removeItem(LS_KEY);
+    state = loadState();
+    renderAll();
+    toast("已清空全部数据");
+  }
+};
+
+/* ---------- 使用说明 ---------- */
+$("#btnHelp").onclick = ()=>$("#helpMask").classList.add("show");
+$("#helpClose").onclick = ()=>$("#helpMask").classList.remove("show");
+$("#helpMask").onclick = e=>{ if(e.target.id==="helpMask") $("#helpMask").classList.remove("show"); };
+
+/* ---------- 汇总渲染 ---------- */
+function renderAll(){
+  $("#projName").value = state.project;
+  $("#modeSel").value = state.mode;
+  $("#gradesInput").value = (state.grades||[]).join("\n");
+  $("#optDrop").checked = !!state.settings.drop;
+  $("#optMode").value = state.settings.devMode || "abs";
+  $("#optVal").value = state.settings.val == null ? 5 : state.settings.val;
+  const isDetail = state.mode === "detail", isGrade = state.mode === "grade";
+  $("#gradeBox").style.display = isGrade ? "" : "none";
+  $("#critBox").style.display = isDetail ? "" : "none";
+  $("#devFieldset").style.display = isGrade ? "none" : "";
+  $("#objViewWrap").style.display = isDetail ? "" : "none";
+  $("#objViewSel").style.display = isDetail ? "" : "none";
+  $("#scoreText").placeholder = isDetail
+    ? "粘贴 03 号「专家评分工具」的导出文本，可一次粘贴多位专家；细项得分按对象名称自动归并。也可不用导出块，每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …"
+    : (isGrade
+      ? "粘贴 03 号导出文本（可多位专家）；或每位专家一行：姓名 ⇥ 对象1等第 ⇥ 对象2等第 …（等第须与左侧设置一致）"
+      : "粘贴 03 号导出文本（可多位专家）；或每位专家一行：姓名 ⇥ 对象1分数 ⇥ 对象2分数 …（可再跟 是/否 表示各对象是否推荐）");
+  renderObjects();
+  renderCrit();
+  renderMatrix();
+  renderSum();
+  renderOverview();
+}
+renderAll();
+</script>
+</body>
+</html>
