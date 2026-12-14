@@ -144,6 +144,7 @@
     <div class="stat danger"><b id="stDev">0</b><span>偏离预警</span></div>
     <div class="spacer"></div>
     <button class="ghost" id="btnExportCsv">导出汇总 CSV</button>
+    <button class="ghost" id="btnExportXlsx">导出全部评分 Excel</button>
     <button class="ghost" id="btnBackup">备份全部数据</button>
     <button class="ghost" id="btnRestore">恢复备份</button>
     <button class="danger-ghost" id="btnWipe">清空全部数据</button>
@@ -276,7 +277,7 @@
       <p><b>第二步 · 录被评对象。</b>把本次评审涉及的学校/单位/项目批量粘贴进去（每行一个）。专家将对每个对象分别打分。</p>
       <p><b>第三步 · 导入专家评分。</b>各位专家在「03 专家评分工具」打完分后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评分」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工打分，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
       <p><b>第四步 · 看汇总。</b>「评分汇总」按被评对象给出均分、去高低均分、最高/最低、标准差；总体模式附推荐人数与推荐率，等第模式附各等第人数和多数等第。细项模式还可在上方切换对象，查看每个指标的逐专家对比，偏离均分超阈值的分数自动<b>标黄</b>。</p>
-      <p><b>第五步 · 看总览与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；「导出汇总 CSV」含汇总与总览两张表。</p>
+      <p><b>第五步 · 看总览与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；「导出汇总 CSV」含汇总与总览两张表；「导出全部评分 Excel」生成真正的 .xlsx 文件，含「评分汇总 / 全部评分 / 专家总览」三个工作表，可用 Excel 或 WPS 直接打开。</p>
       <p><b>与 03 号工具配合。</b>03 号是专家用打分表（细项/总体＋推荐/等第三种方式，各带示例），专家填完点「导出给汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总。一个项目全体专家应使用同一种评分方式，导入时会自动以导出文本为准切换。</p>
       <p><b>数据安全。</b>本工具不联网，所有数据只存在当前浏览器本地。清除浏览器站点数据会删除全部内容，请定期点「备份全部数据」导出 JSON 存档。</p>
     </div>
@@ -1019,6 +1020,219 @@ $("#btnExportCsv").onclick = ()=>{
   }
   download((state.project||"评审")+"-评分汇总.csv", "\ufeff"+lines.join("\n"), "text/csv;charset=utf-8");
   toast("已导出汇总 CSV");
+};
+
+/* ---------- 导出全部评分 Excel（纯 JS 生成 xlsx，多工作表） ---------- */
+/* CRC32 + 无压缩 zip + SpreadsheetML：不依赖任何外部库 */
+const CRC_T = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function u8concat(arrs){
+  let n = 0; arrs.forEach(a=>n+=a.length);
+  const out = new Uint8Array(n); let p = 0;
+  arrs.forEach(a=>{ out.set(a,p); p+=a.length; });
+  return out;
+}
+function buildZip(files){ /* files: [{name, data(Uint8Array)}]，store 无压缩 */
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  files.forEach(f=>{
+    const nb = enc.encode(f.name), db = f.data, crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);   /* UTF-8 文件名 */
+    dv.setUint16(8, 0, true);        /* store */
+    dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, db.length, true);
+    dv.setUint32(22, db.length, true);
+    dv.setUint16(26, nb.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(nb, 30);
+    chunks.push(lh, db);
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    central.push(ch);
+    offset += lh.length + db.length;
+  });
+  const cdSize = central.reduce((a,c)=>a+c.length, 0);
+  const eoc = new Uint8Array(22);
+  const ev = new DataView(eoc.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return u8concat([...chunks, ...central, eoc]);
+}
+function xmlEsc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function colL(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function sheetXml(rows){
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  rows.forEach((r,i)=>{
+    x += '<row r="'+(i+1)+'">';
+    r.forEach((c,j)=>{
+      if(c==null || c==="") return;
+      const ref = colL(j)+(i+1);
+      if(typeof c === "number" && isFinite(c)) x += '<c r="'+ref+'"><v>'+c+'</v></c>';
+      else x += '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(c)+'</t></is></c>';
+    });
+    x += '</row>';
+  });
+  return x + '</sheetData></worksheet>';
+}
+function r2(x, d){ /* 数字保留两位（或指定位），非法值给 "—" */
+  const dd = d==null?2:d;
+  return (x==null||isNaN(x)) ? "—" : Math.round(x*Math.pow(10,dd))/Math.pow(10,dd);
+}
+function rankListOf(values, higherBetter){
+  /* values: [{id, v}]，返回 {id: rank}，同值并列，标准名次 */
+  const arr = values.filter(x=>x.v!=null&&!isNaN(x.v)).sort((a,b)=>higherBetter?a.v-b.v:b.v-a.v);
+  const rankOf = {};
+  let lastV = null, lastRank = 0;
+  arr.forEach((x,i)=>{
+    const rk = (x.v===lastV) ? lastRank : (lastRank = i+1, lastV = x.v, lastRank);
+    rankOf[x.id] = rk;
+  });
+  return rankOf;
+}
+$("#btnExportXlsx").onclick = ()=>{
+  if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
+  try{
+    const modeName = {detail:"细项指标打分", overall:"总体评分＋是否推荐", grade:"等第制"}[state.mode];
+    /* 工作表1：评分汇总 */
+    const s1 = [];
+    s1.push(["按被评对象汇总", "项目："+(state.project||"—"), "评分方式："+modeName]);
+    if(state.mode === "grade"){
+      s1.push(["被评对象","已评人数",...state.grades,"多数等第"]);
+      state.objects.forEach(o=>{
+        const counts = state.grades.map(g=>state.experts.filter(e=>scoreCell(e.id,o.id).grade===g).length);
+        let best="—", bestN=0;
+        counts.forEach((c,i)=>{ if(c>bestN){ bestN=c; best=state.grades[i]; } });
+        s1.push([o.name, state.experts.filter(e=>scoreCell(e.id,o.id).grade).length, ...counts, bestN?best+"（"+bestN+" 人）":best]);
+      });
+    }else{
+      const h = ["被评对象","有效评分","均分","去高低均分","最高","最低","标准差"];
+      if(state.mode === "overall") h.push("推荐数","推荐率");
+      s1.push(h);
+      state.objects.forEach(o=>{
+        const scores = state.experts.map(e=>cellScore(e,o)).filter(v=>!isNaN(v));
+        const st = stats(scores);
+        const row = [o.name, scores.length, r2(st.avg), r2(st.trim), r2(st.max), r2(st.min), r2(st.std)];
+        if(state.mode === "overall"){
+          const rec = state.experts.filter(e=>scoreCell(e.id,o.id).rec).length;
+          row.push(rec, state.experts.length ? Math.round(rec/state.experts.length*100)+"%" : "—");
+        }
+        s1.push(row);
+      });
+    }
+    /* 工作表2：全部评分（逐专家 × 逐对象 × 原始分） */
+    const s2 = [];
+    if(state.mode === "detail"){
+      s2.push(["专家","被评对象", ...state.criteria.map((c,i)=>(i+1)+"."+c.name), "加权总分（百分制）"]);
+      state.experts.forEach(e=>state.objects.forEach(o=>{
+        const sc = scoreCell(e.id, o.id);
+        const w = weightedFromItems(sc.items);
+        s2.push([e.name, o.name, ...sc.items.map(v=>isNaN(v)?"":v), isNaN(w)?"":r2(w)]);
+      }));
+    }else if(state.mode === "overall"){
+      s2.push(["专家","被评对象","得分","是否推荐"]);
+      state.experts.forEach(e=>state.objects.forEach(o=>{
+        const sc = scoreCell(e.id, o.id);
+        s2.push([e.name, o.name, isNaN(sc.overall)?"":r2(sc.overall), sc.rec?"是":"否"]);
+      }));
+    }else{
+      s2.push(["专家","被评对象","等第"]);
+      state.experts.forEach(e=>state.objects.forEach(o=>{
+        s2.push([e.name, o.name, scoreCell(e.id,o.id).grade||""]);
+      }));
+    }
+    /* 工作表3：专家总览（含对象内排名） */
+    const s3 = [];
+    s3.push(["专家", ...state.objects.map(o=>o.name), "平均"]);
+    state.experts.forEach(e=>{
+      const row = [e.name];
+      let sum = 0, cnt = 0;
+      state.objects.forEach(o=>{
+        if(state.mode === "grade"){ row.push(scoreCell(e.id,o.id).grade||"—"); }
+        else{
+          const v = cellScore(e,o);
+          if(!isNaN(v)){ sum += v; cnt++; }
+          row.push(isNaN(v)?"—":r2(v));
+        }
+      });
+      row.push(state.mode==="grade"||!cnt ? "—" : r2(sum/cnt));
+      s3.push(row);
+    });
+    const rankRow = ["对象内排名"];
+    state.objects.forEach(o=>{
+      let rankOf;
+      if(state.mode === "grade"){
+        rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:state.grades.indexOf(scoreCell(e.id,o.id).grade)})), true);
+      }else{
+        rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:cellScore(e,o)})), false);
+      }
+      rankRow.push(state.experts.map(e=>rankOf[e.id]||"—").join(" / "));
+    });
+    rankRow.push("—");
+    s3.push(rankRow);
+    /* 组装 xlsx */
+    const enc = new TextEncoder();
+    const sheetNames = ["评分汇总","全部评分","专家总览"];
+    const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + sheetNames.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")
+      + '</Types>';
+    const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+      + '</Relationships>';
+    const workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+      + sheetNames.map((n,i)=>'<sheet name="'+n+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")
+      + '</sheets></workbook>';
+    const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + sheetNames.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")
+      + '</Relationships>';
+    const rowsArr = [s1, s2, s3];
+    const files = [
+      {name:"[Content_Types].xml", data:enc.encode(contentTypes)},
+      {name:"_rels/.rels", data:enc.encode(rootRels)},
+      {name:"xl/workbook.xml", data:enc.encode(workbookXml)},
+      {name:"xl/_rels/workbook.xml.rels", data:enc.encode(workbookRels)},
+      ...rowsArr.map((r,i)=>({name:"xl/worksheets/sheet"+(i+1)+".xml", data:enc.encode(sheetXml(r))}))
+    ];
+    const bytes = buildZip(files);
+    const blob = new Blob([bytes], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (state.project||"评审").replace(/[\\/:*?"<>|\s]+/g,"_")+"-全部评分.xlsx";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast("已导出全部评分 Excel（评分汇总 / 全部评分 / 专家总览 三个工作表）");
+  }catch(err){ toast("导出失败："+err.message); }
 };
 
 /* ---------- 备份 ---------- */
