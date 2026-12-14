@@ -116,7 +116,7 @@
   footer{padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;border-top:1px solid var(--line);margin-top:2px}
   footer b{color:var(--ink-soft)}
 
-  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform:.2s;z-index:99}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
@@ -150,6 +150,7 @@
     <div class="stat"><b id="stDone">0</b><span>已完成打分</span></div>
     <div class="spacer"></div>
     <button class="primary" id="btnExport">导出给汇总工具</button>
+    <button class="ghost" id="btnExportForm">导出个人意见表 Excel</button>
     <button class="ghost" id="btnBackup">备份</button>
     <button class="ghost" id="btnRestore">恢复</button>
     <button class="danger-ghost" id="btnWipe">清空</button>
@@ -240,7 +241,7 @@
       <p><b>第一步 · 确认项目。</b>填好项目名称、评分方式（由工作人员事先告知）和您的姓名。点「载入示例」可演示当前方式的数据样子，用完点「清空」即可。</p>
       <p><b>第二步 · 核对名单。</b>把工作人员提供的被评学校/单位/项目名单粘贴到左侧（每行一个），逐行核对。</p>
       <p><b>第三步 · 打分。</b>右侧逐个对象打分：<b>细项模式</b>对每个指标填得分，加权总分自动算出；<b>总体模式</b>填一个分数并勾选是否推荐；<b>等第模式</b>在下拉框选等第。已完成的对象会标记「已完成」。</p>
-      <p><b>第四步 · 导出交回。</b>全部完成后点顶栏「导出给汇总工具」，浏览器会下载一个 txt 文件（并尝试复制到剪贴板），把这个文件发回给工作人员即可。</p>
+      <p><b>第四步 · 导出交回。</b>全部完成后点顶栏「导出给汇总工具」，浏览器会下载一个 txt 文件（并尝试复制到剪贴板），把这个文件发回给工作人员即可。如需打印签字存档，点「导出个人意见表 Excel」，会生成一张正式意见表：表头为评审项目名称，表内有序号、评审对象、评审结果三列，表尾留专家签字和日期栏，打印后手填即可。</p>
       <p><b>数据安全。</b>本工具不联网，打分数据只存在当前浏览器本地；导出的 txt 请通过单位认可的渠道传回，勿上传到公开网盘。</p>
     </div>
     <div class="row"><button class="primary" id="helpClose">知道了</button></div>
@@ -630,6 +631,150 @@ $("#btnExport").onclick = ()=>{
   }else{
     toast("已导出文件，请把 txt 发回给工作人员");
   }
+};
+
+/* ---------- 导出专家个人意见表 Excel（纯 JS 生成 xlsx） ---------- */
+const CRC_T = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function u8concat(arrs){
+  let n = 0; arrs.forEach(a=>n+=a.length);
+  const out = new Uint8Array(n); let p = 0;
+  arrs.forEach(a=>{ out.set(a,p); p+=a.length; });
+  return out;
+}
+function buildZip(files){ /* files: [{name, data(Uint8Array)}]，store 无压缩 */
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  files.forEach(f=>{
+    const nb = enc.encode(f.name), db = f.data, crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);   /* UTF-8 文件名 */
+    dv.setUint16(8, 0, true);        /* store */
+    dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, db.length, true);
+    dv.setUint32(22, db.length, true);
+    dv.setUint16(26, nb.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(nb, 30);
+    chunks.push(lh, db);
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    central.push(ch);
+    offset += lh.length + db.length;
+  });
+  const cdSize = central.reduce((a,c)=>a+c.length, 0);
+  const eoc = new Uint8Array(22);
+  const ev = new DataView(eoc.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return u8concat([...chunks, ...central, eoc]);
+}
+function xmlEsc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function colL(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function sheetXml(rows){
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  rows.forEach((r,i)=>{
+    x += '<row r="'+(i+1)+'">';
+    r.forEach((c,j)=>{
+      if(c==null || c==="") return;
+      const ref = colL(j)+(i+1);
+      if(typeof c === "number" && isFinite(c)) x += '<c r="'+ref+'"><v>'+c+'</v></c>';
+      else x += '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(c)+'</t></is></c>';
+    });
+    x += '</row>';
+  });
+  return x + '</sheetData></worksheet>';
+}
+function xlsxBlob(rows, sheetName){
+  const enc = new TextEncoder();
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '</Types>';
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + '</Relationships>';
+  const workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+    + '<sheet name="'+sheetName+'" sheetId="1" r:id="rId1"/>'
+    + '</sheets></workbook>';
+  const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '</Relationships>';
+  const files = [
+    {name:"[Content_Types].xml", data:enc.encode(contentTypes)},
+    {name:"_rels/.rels", data:enc.encode(rootRels)},
+    {name:"xl/workbook.xml", data:enc.encode(workbookXml)},
+    {name:"xl/_rels/workbook.xml.rels", data:enc.encode(workbookRels)},
+    {name:"xl/worksheets/sheet1.xml", data:enc.encode(sheetXml(rows))}
+  ];
+  return new Blob([buildZip(files)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+$("#btnExportForm").onclick = ()=>{
+  if(!state.expertName.trim()){ toast("请先填写专家姓名（左栏）"); return; }
+  if(!state.objects.length){ toast("请先添加被评对象"); return; }
+  try{
+    const name = state.expertName.trim();
+    /* 结果列：按当前评分方式取列名与取值 */
+    let head3, valOf;
+    if(state.mode === "detail"){
+      head3 = "评审得分（加权百分制）";
+      valOf = r => { const w = weightedFromItems(r.items); return isNaN(w) ? "—" : (Math.round(w*100)/100)+" 分"; };
+    }else if(state.mode === "overall"){
+      head3 = "评审得分（是否推荐）";
+      valOf = r => (isNaN(r.overall) ? "—" : (Math.round(r.overall*100)/100)+" 分") + (r.rec ? "（推荐）" : (isNaN(r.overall) ? "" : "（不推荐）"));
+    }else{
+      head3 = "评审等第";
+      valOf = r => r.grade || "—";
+    }
+    const rows = [];
+    rows.push(["评审项目名称："+(state.project||"—")]);
+    rows.push(["评分方式："+MODE_LABEL[state.mode]+"　　专家姓名："+name]);
+    rows.push([]);
+    rows.push(["序号","评审对象",head3]);
+    state.objects.forEach((o,i)=>{
+      rows.push([i+1, o.name, valOf(rec(o.id))]);
+    });
+    rows.push([]);
+    rows.push([]);
+    rows.push(["专家签字：","","日期：        年      月      日"]);
+    const blob = xlsxBlob(rows, "专家个人意见表");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = ((state.project||"评分项目")+"_专家个人意见表_"+name).replace(/[\\/:*?"<>|\s]+/g,"_")+".xlsx";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast("已导出专家个人意见表（表尾签字、日期栏打印后手填）");
+  }catch(err){ toast("导出失败："+err.message); }
 };
 
 /* ---------- 备份 / 恢复 / 清空 ---------- */
