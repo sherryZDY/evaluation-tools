@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>评分汇总工具 · 本地版</title>
+<title>评价汇总工具 · 本地版</title>
 <style>
   :root{
     --bg:#EEF0F2;
@@ -113,10 +113,18 @@
   .scroll{overflow:auto}
   .rank-row td{background:#f0f4f5;font-weight:600;color:var(--ink-soft)}
 
+  /* 可视化 */
+  .viz-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:980px){.viz-grid{grid-template-columns:1fr}}
+  .viz-card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+  .viz-card h3{font-size:13px;font-weight:700;color:var(--ink-soft);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .viz-card h3 .tag{font-size:11px;font-weight:400;color:var(--ink-mute)}
+  .viz-empty{font-size:12px;color:var(--ink-mute);padding:18px 0;text-align:center}
+
   footer{padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;border-top:1px solid var(--line);margin-top:2px}
   footer b{color:var(--ink-soft)}
 
-  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform:.2s;z-index:99}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
@@ -132,10 +140,10 @@
 <body>
 <header>
   <div class="bar1">
-    <h1>评分汇总工具</h1>
+    <h1>评价汇总工具</h1>
     <span class="local-badge">完全本地运行 · 数据不出本机</span>
     <span class="spacer"></span>
-    <span style="font-size:12px;color:#cfe8ea">工作人员用 · 导入各位专家的导出文本后自动汇总</span>
+    <span style="font-size:12px;color:#cfe8ea">工作人员用 · 导入各位专家的导出文本后自动汇总并可视化</span>
     <button id="btnHelp" style="background:transparent;border-color:rgba(255,255,255,.55);color:#fff">使用说明</button>
   </div>
   <div class="bar2">
@@ -143,8 +151,9 @@
     <div class="stat"><b id="stExperts">0</b><span>已录专家</span></div>
     <div class="stat danger"><b id="stDev">0</b><span>偏离预警</span></div>
     <div class="spacer"></div>
-    <button class="ghost" id="btnExportCsv">导出汇总 CSV</button>
-    <button class="ghost" id="btnExportXlsx">导出全部评分 Excel</button>
+    <button class="ghost" id="btnExportCsv">导出评价汇总 CSV</button>
+    <button class="ghost" id="btnExportXlsx">导出全部评价 Excel</button>
+    <button class="primary" id="btnExportReport">一键导出汇总报告</button>
     <button class="ghost" id="btnBackup">备份全部数据</button>
     <button class="ghost" id="btnRestore">恢复备份</button>
     <button class="danger-ghost" id="btnWipe">清空全部数据</button>
@@ -155,13 +164,13 @@
 <main>
   <!-- 左栏 -->
   <section class="col-left">
-    <h2><span class="num">1</span>项目与评分方式</h2>
+    <h2><span class="num">1</span>项目与评价方式</h2>
     <div class="row">
       <span style="font-size:13px;white-space:nowrap">项目名称</span>
       <input type="text" id="projName" placeholder="如：2026 年中职专业评估" style="flex:1;min-width:0">
     </div>
     <div class="row mt8">
-      <span style="font-size:13px;white-space:nowrap">评分方式</span>
+      <span style="font-size:13px;white-space:nowrap">评价方式</span>
       <select id="modeSel" style="flex:1;min-width:0">
         <option value="detail">细分指标打分</option>
         <option value="overall">评分</option>
@@ -183,7 +192,7 @@
     <p class="hint">专家将对列表中的每个对象分别打分。</p>
 
     <div id="critBox">
-      <h2 class="mt20"><span class="num">3</span>评分指标</h2>
+      <h2 class="mt20"><span class="num">3</span>评价指标</h2>
       <textarea id="critText" rows="3" placeholder="每行一条：指标名称 ⇥ 满分 ⇥ 权重（权重可省略，默认 1）"></textarea>
       <div class="row mt8">
         <button class="ghost" id="btnImportCrit" style="flex:1">导入指标（追加）</button>
@@ -221,7 +230,7 @@
 
   <!-- 右栏：评分矩阵 -->
   <section class="col-right">
-    <h2><span class="num">4</span>评分矩阵（行＝专家，列＝被评对象）</h2>
+    <h2><span class="num">4</span>评价矩阵（行＝专家，列＝被评对象）</h2>
     <div class="row">
       <input type="text" id="newExpertName" placeholder="专家姓名" style="flex:1;min-width:140px">
       <button class="primary" id="btnAddExpert">添加专家</button>
@@ -232,10 +241,10 @@
       <table id="matrixTable"></table>
     </div>
 
-    <h2 class="mt20">导入专家评分（主要入口）</h2>
+    <h2 class="mt20">导入专家评价（主要入口）</h2>
     <textarea id="scoreText" rows="4" placeholder="粘贴 03 号「专家评价工具」导出的文本，可一次粘贴多位专家（每个导出块一位专家），同名专家自动覆盖：&#10;【专家评价工具·导出】&#10;【评分方式】评分&#10;【专家】张教授&#10;【得分】&#10;甲学校 ⇥ 88 ⇥ 是 …&#10;也可以不用导出块，直接每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …（需先添加专家与被评对象）"></textarea>
     <div class="row mt8">
-      <button class="ghost" id="btnImportScores">导入评分</button>
+      <button class="ghost" id="btnImportScores">导入评价</button>
       <span class="hint" style="margin:0">已录 <b id="expCountInline">0</b> 位专家 × <b id="objCountInline">0</b> 个对象。</span>
     </div>
     <div id="scoreMsg" class="msg"></div>
@@ -243,7 +252,7 @@
 </main>
 
 <section class="section">
-  <h2><span class="num">5</span>评分汇总（按被评对象）</h2>
+  <h2><span class="num">5</span>评价汇总（按被评对象）</h2>
   <div class="row">
     <span id="objViewWrap" style="display:none;font-size:13px;white-space:nowrap">细项查看对象</span>
     <select id="objViewSel" style="display:none"></select>
@@ -262,9 +271,15 @@
   </div>
 </section>
 
+<section class="section">
+  <h2><span class="num">7</span>评价结果可视化</h2>
+  <p class="hint">图表随数据实时更新；「一键导出汇总报告」会把下面的图表与汇总表打包成一个 HTML 文件，双击即可查看，适合汇报。</p>
+  <div class="viz-grid" id="vizGrid"></div>
+</section>
+
 <footer>
   <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份全部数据」导出 JSON 存档。<br>
-  <b>配合使用：</b>各位专家在「03 专家评价工具」中评价并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。
+  <b>配合使用：</b>各位专家在「03 专家评价工具」中评价并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。汇总表与图表可「一键导出汇总报告」便于汇报。
 </footer>
 
 <div id="toast"></div>
@@ -273,12 +288,12 @@
   <div class="modal">
     <h3>使用说明</h3>
     <div class="help-body">
-      <p><b>第一步 · 建项目。</b>填项目名称，选好<b>评分方式</b>：细分指标打分（按指标逐项）、评分（一个分数）、等第制（等第名称自己定，如 A/B/C/D 或 优秀/良好/合格）。一个项目一种方式。</p>
+      <p><b>第一步 · 建项目。</b>填项目名称，选好<b>评价方式</b>：细分指标打分（按指标逐项）、评分（一个分数）、等第制（等第名称自己定，如 A/B/C/D 或 优秀/良好/合格）。一个项目一种方式。</p>
       <p><b>第二步 · 录被评对象。</b>把本次评审涉及的学校/单位/项目批量粘贴进去（每行一个）。专家将对每个对象分别打分。</p>
-      <p><b>第三步 · 导入专家评分。</b>各位专家在「03 专家评价工具」填完后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评分」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工打分，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
-      <p><b>第四步 · 看汇总。</b>「评分汇总」按被评对象给出均分、去高低均分、最高/最低、标准差；总体模式附推荐人数与推荐率，等第模式附各等第人数和多数等第。细项模式还可在上方切换对象，查看每个指标的逐专家对比，偏离均分超阈值的分数自动<b>标黄</b>。</p>
-      <p><b>第五步 · 看总览与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；「导出汇总 CSV」含汇总与总览两张表；「导出全部评分 Excel」生成真正的 .xlsx 文件，含「评分汇总 / 全部评分 / 专家总览」三个工作表，可用 Excel 或 WPS 直接打开。</p>
-      <p><b>与 03 号工具配合。</b>03 号是专家用打分表（细分指标/评分/等第三种方式，各带示例），专家填完点「导出给汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总。一个项目全体专家应使用同一种评分方式，导入时会自动以导出文本为准切换。</p>
+      <p><b>第三步 · 导入专家评价。</b>各位专家在「03 专家评价工具」填完后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评价」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工评价，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
+      <p><b>第四步 · 看汇总。</b>「评价汇总」按被评对象给出均分、去高低均分、最高/最低、标准差；评分模式附推荐人数与推荐率，等第模式附各等第人数和多数等第。细项模式还可在上方切换对象，查看每个指标的逐专家对比，偏离均分超阈值的分数自动<b>标黄</b>。</p>
+      <p><b>第五步 · 看总览、可视化与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；下方「评价结果可视化」自动生成图表；「一键导出汇总报告」把汇总表与图表打包成一个 HTML 文件，直接双击就能看，适合发给领导汇报；「导出评价汇总 CSV」「导出全部评价 Excel」含各张数据表，可用 Excel 或 WPS 打开再加工。</p>
+      <p><b>与 03 号工具配合。</b>03 号是专家用评价表（细分指标/评分/等第三种方式，各带示例），专家填完点「导出给评价汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总与图表。一个项目全体专家应使用同一种评价方式，导入时会自动以导出文本为准切换。</p>
       <p><b>数据安全。</b>本工具不联网，所有数据只存在当前浏览器本地。清除浏览器站点数据会删除全部内容，请定期点「备份全部数据」导出 JSON 存档。</p>
     </div>
     <div class="row"><button class="primary" id="helpClose">知道了</button></div>
@@ -287,8 +302,8 @@
 <script>
 "use strict";
 /* =========================================================
-   专家评审评分汇总工具 —— 纯本地实现
-   多被评对象 × 多专家 × 三种评分方式（细分指标/评分/等第）
+   专家评审评价汇总工具 —— 纯本地实现
+   多被评对象 × 多专家 × 三种评价方式（细分指标/评分/等第）
    数据仅存放于 localStorage，无任何网络请求
    ========================================================= */
 const LS_KEY = "expert_summary_tool_data_v2";
@@ -396,7 +411,7 @@ $("#btnAddObjs").onclick = ()=>{
 $("#objList").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   const o = state.objects.find(x=>x.id===b.dataset.oid); if(!o) return;
-  if(!confirm("删除被评对象「"+o.name+"」？其全部评分也会删除。")) return;
+  if(!confirm("删除被评对象「"+o.name+"」？其全部评价也会删除。")) return;
   state.objects = state.objects.filter(x=>x.id!==o.id);
   Object.keys(state.scores).forEach(k=>{ if(k.endsWith("|"+o.id)) delete state.scores[k]; });
   save(); renderAll();
@@ -421,7 +436,7 @@ $("#btnImportCrit").onclick = ()=>{
   if(!txt.trim()){ toast("请先粘贴指标文本"); return; }
   let r;
   if(/【\s*得分\s*】/.test(txt)){
-    showMsg("#scoreMsg","warn","这段文本含得分数据，请在右侧导入框粘贴并点「导入评分」；此处只导入指标");
+    showMsg("#scoreMsg","warn","这段文本含得分数据，请在右侧导入框粘贴并点「导入评价」；此处只导入指标");
     const crit = [];
     let inCrit = false;
     txt.split(/\r?\n/).forEach(line=>{
@@ -616,13 +631,13 @@ $("#matrixTable").addEventListener("change", e=>{
 $("#matrixTable").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   const ex = state.experts.find(x=>x.id===b.dataset.deleid); if(!ex) return;
-  if(!confirm("删除专家「"+ex.name+"」及其全部评分？")) return;
+  if(!confirm("删除专家「"+ex.name+"」及其全部评价？")) return;
   state.experts = state.experts.filter(x=>x.id!==ex.id);
   Object.keys(state.scores).forEach(k=>{ if(k.startsWith(ex.id+"|")) delete state.scores[k]; });
   save(); renderAll();
 });
 
-/* ---------- 导入专家评分 ---------- */
+/* ---------- 导入专家评价 ---------- */
 $("#btnImportScores").onclick = ()=>{
   const txt = $("#scoreText").value;
   if(!txt.trim()){ toast("请先粘贴文本"); return; }
@@ -643,7 +658,7 @@ $("#btnImportScores").onclick = ()=>{
   $("#scoreText").value = "";
   save(); renderAll();
   showMsg("#scoreMsg", r.warn.length?"warn":"ok",
-    "已导入 "+r.n+" 位专家评分（按被评对象顺序对应"+(r.rep?"，覆盖同名 "+r.rep+" 位）":")")
+    "已导入 "+r.n+" 位专家评价（按被评对象顺序对应"+(r.rep?"，覆盖同名 "+r.rep+" 位）":")")
     +(r.warn.length?("；⚠ 列数与对象数不一致："+r.warn.join("、")):""));
 };
 /* 解析 03 号工具导出文本，支持一次粘贴多个导出块 */
@@ -676,7 +691,7 @@ function applyExpertBlocks(blocks){
   let modeSwitched = false, repN = 0;
   blocks.forEach(b=>{
     const mode = MODE_FROM_LABEL[b.modeLabel];
-    if(!mode){ warn.push("无法识别的评分方式「"+(b.modeLabel||"空")+"」，已跳过"); return; }
+    if(!mode){ warn.push("无法识别的评价方式「"+(b.modeLabel||"空")+"」，已跳过"); return; }
     if(state.mode !== mode){ state.mode = mode; modeSwitched = true; }
     if(b.gradeLine && mode === "grade"){
       const gs = b.gradeLine.split(/\t|,|，/).map(x=>x.trim()).filter(Boolean);
@@ -726,7 +741,7 @@ function applyExpertBlocks(blocks){
   });
   const msg = "已导入 "+names.length+" 位专家（"+names.join("、")+"）"
     +(repN?"，覆盖同名 "+repN+" 位":"")
-    +(modeSwitched?"；评分方式已按导出文本切换为「"+({detail:"细分指标打分",overall:"评分",grade:"等第制"}[state.mode])+"」":"");
+    +(modeSwitched?"；评价方式已按导出文本切换为「"+({detail:"细分指标打分",overall:"评分",grade:"等第制"}[state.mode])+"」":"");
   return {msg, warn};
 };
 function showMsg(sel, cls, text){
@@ -799,7 +814,7 @@ function importMatrixLines(lines){
   return {n, rep, warn};
 }
 
-/* ---------- 评分汇总 ---------- */
+/* ---------- 评价汇总 ---------- */
 $("#objViewSel").onchange = ()=>{ renderSum(); };
 function renderSum(){
   const t = $("#sumTable"), msg = $("#devMsg");
@@ -953,7 +968,7 @@ function csvCell(sv){ sv=String(sv??""); return /[",\n]/.test(sv) ? '"'+sv.repla
 $("#btnExportCsv").onclick = ()=>{
   if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
   const lines = [];
-  lines.push("【按被评对象汇总】"+(state.project?(" 项目："+state.project):"")+"（评分方式：" + ({detail:"细分指标",overall:"评分",grade:"等第制"}[state.mode]) + "）");
+  lines.push("【按被评对象汇总】"+(state.project?(" 项目："+state.project):"")+"（评价方式：" + ({detail:"细分指标",overall:"评分",grade:"等第制"}[state.mode]) + "）");
   let head = "被评对象,有效评分,均分,去高低均分,最高,最低,标准差";
   if(state.mode === "overall") head += ",推荐数,推荐率";
   if(state.mode === "grade") head += ","+state.grades.map(csvCell).join(",")+",多数等第";
@@ -1018,11 +1033,11 @@ $("#btnExportCsv").onclick = ()=>{
       });
     });
   }
-  download((state.project||"评审")+"-评分汇总.csv", "\ufeff"+lines.join("\n"), "text/csv;charset=utf-8");
-  toast("已导出汇总 CSV");
+  download((state.project||"评审")+"-评价汇总.csv", "\ufeff"+lines.join("\n"), "text/csv;charset=utf-8");
+  toast("已导出评价汇总 CSV");
 };
 
-/* ---------- 导出全部评分 Excel（纯 JS 生成 xlsx，多工作表） ---------- */
+/* ---------- 导出全部评价 Excel（纯 JS 生成 xlsx，多工作表） ---------- */
 /* CRC32 + 无压缩 zip + SpreadsheetML：不依赖任何外部库 */
 const CRC_T = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
 function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
@@ -1118,9 +1133,9 @@ $("#btnExportXlsx").onclick = ()=>{
   if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
   try{
     const modeName = {detail:"细分指标打分", overall:"评分", grade:"等第制"}[state.mode];
-    /* 工作表1：评分汇总 */
+    /* 工作表1：评价汇总 */
     const s1 = [];
-    s1.push(["按被评对象汇总", "项目："+(state.project||"—"), "评分方式："+modeName]);
+    s1.push(["按被评对象汇总", "项目："+(state.project||"—"), "评价方式："+modeName]);
     if(state.mode === "grade"){
       s1.push(["被评对象","已评人数",...state.grades,"多数等第"]);
       state.objects.forEach(o=>{
@@ -1144,7 +1159,7 @@ $("#btnExportXlsx").onclick = ()=>{
         s1.push(row);
       });
     }
-    /* 工作表2：全部评分（逐专家 × 逐对象 × 原始分） */
+    /* 工作表2：全部评价（逐专家 × 逐对象 × 原始分） */
     const s2 = [];
     if(state.mode === "detail"){
       s2.push(["专家","被评对象", ...state.criteria.map((c,i)=>(i+1)+"."+c.name), "加权总分（百分制）"]);
@@ -1196,7 +1211,7 @@ $("#btnExportXlsx").onclick = ()=>{
     s3.push(rankRow);
     /* 组装 xlsx */
     const enc = new TextEncoder();
-    const sheetNames = ["评分汇总","全部评分","专家总览"];
+    const sheetNames = ["评价汇总","全部评价","专家总览"];
     const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -1228,16 +1243,199 @@ $("#btnExportXlsx").onclick = ()=>{
     const blob = new Blob([bytes], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = (state.project||"评审").replace(/[\\/:*?"<>|\s]+/g,"_")+"-全部评分.xlsx";
+    a.download = (state.project||"评审").replace(/[\\/:*?"<>|\s]+/g,"_")+"-全部评价.xlsx";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-    toast("已导出全部评分 Excel（评分汇总 / 全部评分 / 专家总览 三个工作表）");
+    toast("已导出全部评价 Excel（评价汇总 / 全部评价 / 专家总览 三个工作表）");
+  }catch(err){ toast("导出失败："+err.message); }
+};
+
+/* ---------- 可视化（纯 SVG，无外部库） ---------- */
+const VIZ_COLORS = ["#005d71","#3d8a8a","#7fb3b3","#c8342a","#8a6d00","#4f6b3a","#b3661f","#6b5b95","#2a6b8a","#8a2a6b"];
+function svgOpen(w, h){
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" font-family="-apple-system,\'PingFang SC\',\'Microsoft YaHei\',sans-serif">';
+}
+/* 横向条形图：items [{label, value, text, color}]，o.max 指定满刻度 */
+function hbarSvg(items, o){
+  o = o || {};
+  const labelW = o.labelW || 190, barW = o.barW || 330, rowH = 30, padT = 8, padB = 8;
+  const w = labelW + barW + 110, h = padT + items.length*rowH + padB;
+  const maxV = (o.max != null) ? o.max : Math.max.apply(null, items.map(x=>x.value).concat([1e-9]));
+  let s = svgOpen(w, h);
+  items.forEach((it, i)=>{
+    const y = padT + i*rowH;
+    const bw = Math.max(2, it.value/maxV*barW);
+    s += '<text x="'+(labelW-8)+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="12" fill="#4a4e54">'+esc(it.label)+'</text>';
+    s += '<rect x="'+labelW+'" y="'+(y+5)+'" width="'+bw+'" height="'+(rowH-12)+'" rx="2" fill="'+(it.color||"#005d71")+'"></rect>';
+    s += '<text x="'+(labelW+bw+8)+'" y="'+(y+rowH/2+4)+'" font-size="12" font-weight="600" fill="#121317">'+esc(it.text)+'</text>';
+  });
+  return s + '</svg>';
+}
+/* 堆叠横向条形图（等第分布）：rows [{label, parts:[{name, value, color}]}] */
+function stackSvg(rows, legend){
+  const labelW = 190, barW = 330, rowH = 30, padT = 8, padB = 8, legH = 26;
+  const w = labelW + barW + 24, h = padT + rows.length*rowH + padB + legH;
+  const maxV = Math.max.apply(null, rows.map(r=>r.parts.reduce((a,p)=>a+p.value,0)).concat([1e-9]));
+  let s = svgOpen(w, h);
+  rows.forEach((r, i)=>{
+    const y = padT + i*rowH;
+    let x = labelW;
+    s += '<text x="'+(labelW-8)+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="12" fill="#4a4e54">'+esc(r.label)+'</text>';
+    r.parts.forEach(p=>{
+      const bw = p.value/maxV*barW;
+      if(bw > 0){
+        s += '<rect x="'+x+'" y="'+(y+5)+'" width="'+bw+'" height="'+(rowH-12)+'" fill="'+p.color+'"><title>'+esc(p.name)+'：'+p.value+' 人次</title></rect>';
+        if(bw >= 22) s += '<text x="'+(x+bw/2)+'" y="'+(y+rowH/2+4)+'" text-anchor="middle" font-size="11" fill="#ffffff">'+p.value+'</text>';
+      }
+      x += bw;
+    });
+  });
+  let lx = labelW;
+  const ly = h - legH + 12;
+  (legend||[]).forEach(g=>{
+    s += '<rect x="'+lx+'" y="'+(ly-9)+'" width="10" height="10" rx="2" fill="'+g.color+'"></rect>';
+    s += '<text x="'+(lx+14)+'" y="'+ly+'" font-size="11" fill="#4a4e54">'+esc(g.name)+'</text>';
+    lx += 14 + g.name.length*12 + 22;
+  });
+  return s + '</svg>';
+}
+function renderViz(){
+  const grid = $("#vizGrid");
+  if(!grid) return;
+  if(!state.objects.length || !state.experts.length){
+    grid.innerHTML = '<div class="viz-card" style="grid-column:1/-1"><div class="viz-empty">导入专家评价后，此处自动生成图表。</div></div>';
+    return;
+  }
+  const modeName = {detail:"细分指标打分", overall:"评分", grade:"等第制"}[state.mode];
+  let html = "";
+  if(state.mode === "grade"){
+    const colors = {};
+    state.grades.forEach((g,i)=>colors[g] = VIZ_COLORS[i % VIZ_COLORS.length]);
+    const rows = state.objects.map(o=>({label:o.name, parts:state.grades.map(g=>({
+      name:g, color:colors[g],
+      value:state.experts.filter(e=>scoreCell(e.id,o.id).grade===g).length
+    }))}));
+    html += '<div class="viz-card"><h3>各被评对象等第分布 <span class="tag">'+modeName+' · '+state.experts.length+' 位专家</span></h3>'
+      + stackSvg(rows, state.grades.map(g=>({name:g, color:colors[g]}))) + '</div>';
+    const totals = state.grades.map(g=>({
+      label:g, color:colors[g],
+      value:state.experts.reduce((a,e)=>a+state.objects.filter(o=>scoreCell(e.id,o.id).grade===g).length,0)
+    }));
+    html += '<div class="viz-card"><h3>等第总人次 <span class="tag">全部对象合计</span></h3>'
+      + hbarSvg(totals.map(t=>({label:t.label, value:t.value, text:t.value+" 人次", color:t.color})), {max:Math.max.apply(null, totals.map(t=>t.value).concat([1]))}) + '</div>';
+  }else{
+    const objs = state.objects.map(o=>{
+      const scores = state.experts.map(e=>cellScore(e,o)).filter(v=>!isNaN(v));
+      return {o:o, st:stats(scores), n:scores.length};
+    }).sort((a,b)=>(b.st.avg||0)-(a.st.avg||0));
+    html += '<div class="viz-card"><h3>各被评对象均分 <span class="tag">'+modeName+' · 高→低</span></h3>'
+      + hbarSvg(objs.map(x=>({
+          label:x.o.name,
+          value:x.st.avg||0,
+          text:(x.st.avg!=null?x.st.avg.toFixed(1):"—")+" 分 · "+x.n+" 人"
+            +(state.mode==="overall" && state.experts.length
+              ? " · 推荐 "+Math.round(state.experts.filter(e=>scoreCell(e.id,x.o.id).rec).length/state.experts.length*100)+"%" : "")
+        })), {max:100}) + '</div>';
+    const exps = state.experts.map(e=>{
+      const vals = state.objects.map(o=>cellScore(e,o)).filter(v=>!isNaN(v));
+      return {e:e, avg:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null, n:vals.length};
+    }).sort((a,b)=>(b.avg||0)-(a.avg||0));
+    html += '<div class="viz-card"><h3>各专家均分 <span class="tag">个人全部对象平均 · 高→低</span></h3>'
+      + hbarSvg(exps.map(x=>({
+          label:x.e.name,
+          value:x.avg||0,
+          text:(x.avg!=null?x.avg.toFixed(1):"—")+" 分 · "+x.n+" 项"
+        })), {max:100}) + '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+/* ---------- 一键导出汇总报告（自包含 HTML，含图表） ---------- */
+$("#btnExportReport").onclick = ()=>{
+  if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
+  try{
+    const modeName = {detail:"细分指标打分", overall:"评分", grade:"等第制"}[state.mode];
+    renderViz();
+    /* 评价汇总表 */
+    let th = "", trs = "";
+    if(state.mode === "grade"){
+      th = "<th>被评对象</th><th>已评人数</th>"+state.grades.map(g=>"<th>"+esc(g)+"</th>").join("")+"<th>多数等第</th>";
+      state.objects.forEach(o=>{
+        const counts = state.grades.map(g=>state.experts.filter(e=>scoreCell(e.id,o.id).grade===g).length);
+        let best="—", bestN=0;
+        counts.forEach((c,i)=>{ if(c>bestN){ bestN=c; best=state.grades[i]; } });
+        trs += "<tr><td>"+esc(o.name)+"</td><td>"+state.experts.filter(e=>scoreCell(e.id,o.id).grade).length+"</td>"
+          +counts.map(c=>"<td>"+(c||"—")+"</td>").join("")
+          +"<td><b>"+esc(best)+"</b>"+(bestN?"（"+bestN+" 人）":"")+"</td></tr>";
+      });
+    }else{
+      th = "<th>被评对象</th><th>有效评价</th><th>均分</th><th>去高低均分</th><th>最高</th><th>最低</th><th>标准差</th>"
+        +(state.mode==="overall"?"<th>推荐数</th><th>推荐率</th>":"");
+      state.objects.forEach(o=>{
+        const scores = state.experts.map(e=>cellScore(e,o)).filter(v=>!isNaN(v));
+        const st = stats(scores);
+        let tds = "<td>"+esc(o.name)+"</td><td>"+scores.length+"</td><td><b>"+fmt(st.avg)+"</b></td><td>"+fmt(st.trim)+"</td>"
+          +"<td>"+fmt(st.max,0)+"</td><td>"+fmt(st.min,0)+"</td><td>"+fmt(st.std,2)+"</td>";
+        if(state.mode==="overall"){
+          const rec = state.experts.filter(e=>scoreCell(e.id,o.id).rec).length;
+          tds += "<td>"+rec+"</td><td>"+(state.experts.length?Math.round(rec/state.experts.length*100)+"%":"—")+"</td>";
+        }
+        trs += "<tr>"+tds+"</tr>";
+      });
+    }
+    /* 专家总览表 */
+    let eth = "<th>专家</th>"+state.objects.map(o=>"<th>"+esc(o.name)+"</th>").join("")+"<th>平均</th>", etrs = "";
+    state.experts.forEach(e=>{
+      let tds = "<td>"+esc(e.name)+"</td>", sum = 0, cnt = 0;
+      state.objects.forEach(o=>{
+        if(state.mode==="grade"){ tds += "<td>"+esc(scoreCell(e.id,o.id).grade||"—")+"</td>"; }
+        else{
+          const v = cellScore(e,o);
+          if(!isNaN(v)){ sum += v; cnt++; }
+          tds += "<td>"+(isNaN(v)?"—":v.toFixed(1))+"</td>";
+        }
+      });
+      tds += "<td><b>"+(state.mode==="grade"||!cnt?"—":fmt(sum/cnt))+"</b></td>";
+      etrs += "<tr>"+tds+"</tr>";
+    });
+    const today = new Date();
+    const dateStr = today.getFullYear()+" 年 "+(today.getMonth()+1)+" 月 "+today.getDate()+" 日";
+    const doc = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n'
+      +'<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+      +'<title>'+esc(state.project||"评审")+' · 评价结果汇总报告</title>\n<style>\n'
+      +'body{background:#EEF0F2;color:#121317;font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6;margin:0}\n'
+      +'.wrap{max-width:900px;margin:0 auto;padding:28px 20px 40px}\n'
+      +'header{background:#005d71;color:#fff;padding:26px 20px;margin:0 0 20px}\n'
+      +'header .wrap{padding:0}\n'
+      +'h1{font-size:20px;margin:0}\n'
+      +'.meta{margin-top:6px;font-size:12.5px;color:#cfe8ea}\n'
+      +'h2{font-size:14px;margin:22px 0 10px;border-left:4px solid #005d71;padding-left:8px}\n'
+      +'table{border-collapse:collapse;width:100%;background:#fff;font-size:12.5px}\n'
+      +'th,td{border:1px solid #d4d8db;padding:5px 8px;text-align:left}\n'
+      +'th{background:#f0f4f5}\n'
+      +'.viz-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}\n'
+      +'@media (max-width:760px){.viz-grid{grid-template-columns:1fr}}\n'
+      +'.viz-card{background:#fff;border:1px solid #d4d8db;border-radius:4px;padding:12px 14px;overflow:auto}\n'
+      +'.viz-card h3{font-size:13px;color:#4a4e54;margin:0 0 8px}\n'
+      +'footer{margin-top:24px;font-size:11.5px;color:#737A80}\n'
+      +'@media print{body{background:#fff}.viz-card{break-inside:avoid}}\n'
+      +'</style>\n</head>\n<body>\n<header><div class="wrap"><h1>评价结果汇总报告</h1>\n'
+      +'<div class="meta">评审项目：'+esc(state.project||"—")+' ｜ 评价方式：'+modeName
+      +' ｜ 被评对象 '+state.objects.length+' 个 ｜ 专家 '+state.experts.length+' 位 ｜ 生成日期：'+dateStr+'</div></div></header>\n'
+      +'<div class="wrap">\n'
+      +'<h2>评价结果可视化</h2>\n<div class="viz-grid">'+$("#vizGrid").innerHTML+'</div>\n'
+      +'<h2>评价汇总（按被评对象）</h2>\n<table><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table>\n'
+      +'<h2>专家总览</h2>\n<table><thead><tr>'+eth+'</tr></thead><tbody>'+etrs+'</tbody></table>\n'
+      +'<footer>本报告由「评价汇总工具」在本地生成，数据未经任何网络传输。</footer>\n'
+      +'</div>\n</body>\n</html>';
+    download(((state.project||"评审")+"-评价结果汇总报告").replace(/[\\/:*?"<>|\s]+/g,"_")+".html", doc, "text/html;charset=utf-8");
+    toast("已导出汇总报告 HTML（含图表与汇总表，双击即可查看）");
   }catch(err){ toast("导出失败："+err.message); }
 };
 
 /* ---------- 备份 ---------- */
 $("#btnBackup").onclick = ()=>{
-  download("评分汇总数据备份-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(state,null,2), "application/json");
+  download("评价汇总数据备份-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(state,null,2), "application/json");
   toast("已导出备份文件");
 };
 $("#btnRestore").onclick = ()=>$("#fileRestore").click();
@@ -1302,6 +1500,7 @@ function renderAll(){
   renderMatrix();
   renderSum();
   renderOverview();
+  renderViz();
 }
 renderAll();
 </script>
