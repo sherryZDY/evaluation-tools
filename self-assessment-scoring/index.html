@@ -99,7 +99,7 @@
   footer{padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;border-top:1px solid var(--line);margin-top:2px}
   footer b{color:var(--ink-soft)}
 
-  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform:.2s;z-index:99}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
@@ -124,6 +124,24 @@
   .sub-row table{font-size:13px}
   .wcell{font-weight:700;font-size:15px}
   .done-flag{color:var(--ok);font-size:12px;margin-left:6px}
+
+  /* 版权署名角标 */
+  .zdy-mark{
+    position:fixed;right:12px;bottom:12px;z-index:60;
+    width:34px;height:34px;border-radius:8px;
+    background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    opacity:.82;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:default;
+  }
+  .zdy-mark:hover{opacity:1}
+  .zdy-tip{
+    position:absolute;right:40px;bottom:4px;width:max-content;max-width:240px;
+    background:var(--ink);color:#fff;font-size:11px;font-weight:400;
+    padding:6px 10px;border-radius:4px;line-height:1.6;text-align:left;
+    display:none;
+  }
+  .zdy-mark:hover .zdy-tip{display:block}
 </style>
 </head>
 <body>
@@ -226,8 +244,11 @@
 
 <footer>
   <b>使用流程：</b>工作人员把本工具（或在线地址）和名单、指标发给专家 → 专家填好本表后点「导出给评价汇总工具」，把生成的 txt 文件发回 → 工作人员在「04 评价汇总工具」里粘贴导入，自动按姓名归并、按对象汇总。<br>
-  <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份」导出 JSON 存档。
+  <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份」导出 JSON 存档。<br>
+  <b>版权与免责：</b>本工具由 ZDY 制作并免费分享，仅供教育评估工作参考；评价结果由程序按所录数据自动生成，不构成正式结论，请以人工复核及正式评审程序为准。
 </footer>
+
+<div class="zdy-mark">ZDY<span class="zdy-tip">评估工具箱 · ZDY 制作 · 免费分享，仅供参考</span></div>
 
 <div id="toast"></div>
 
