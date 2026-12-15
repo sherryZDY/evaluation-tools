@@ -1,1 +1,965 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专家评价工具 · 本地版</title>
+<style>
+  :root{
+    --bg:#EEF0F2;
+    --ink:#121317;
+    --ink-soft:#4a4e54;
+    --ink-mute:#737A80;
+    --accent:#005d71;
+    --accent-deep:#04444f;
+    --accent-hl:rgb(213,239,239);
+    --paper:#ffffff;
+    --line:#d4d8db;
+    --danger:#c8342a;
+    --danger-bg:#f9dcd8;
+    --ok:#2e6b3f;
+    --ok-bg:#dcefe0;
+    --warn:#8a6d00;
+    --warn-bg:#f5ecc8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:14px;line-height:1.5;
+  }
+
+  header{position:sticky;top:0;z-index:50}
+  .bar1{height:46px;background:var(--accent);color:#fff;display:flex;align-items:center;gap:14px;padding:0 18px}
+  .bar1 h1{font-size:16px;font-weight:700;white-space:nowrap}
+  .local-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#eaf6f7;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:2px 10px;white-space:nowrap}
+  .local-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fe0c3;display:inline-block}
+  .bar1 .spacer{flex:1}
+  .bar2{min-height:52px;background:#f7f8f8;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:6px 18px;flex-wrap:wrap}
+  .stat{display:flex;flex-direction:column;line-height:1.15;padding:2px 14px 2px 0;border-right:1px solid var(--line);margin-right:4px}
+  .stat:last-of-type{border-right:none}
+  .stat b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--ink-mute)}
+  .stat.danger b{color:var(--danger)}
+  .bar2 .spacer{flex:1}
+
+  button{font:inherit;cursor:pointer;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:5px 12px;border-radius:4px;font-size:13px;white-space:nowrap;transition:background-color .12s,color .12s}
+  button:hover{background:var(--ink);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-deep)}
+  button.ghost{border-color:var(--line);color:var(--ink-soft)}
+  button.ghost:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.danger-ghost{border-color:var(--danger);color:var(--danger);background:transparent}
+  button.danger-ghost:hover{background:var(--danger);color:#fff}
+  button.small{padding:2px 8px;font-size:12px}
+
+  main{display:grid;grid-template-columns:420px 1fr;align-items:start}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .col-left{border-right:1px solid var(--line);padding:18px;background:var(--bg)}
+  .col-right{padding:18px;min-width:0}
+
+  h2{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  h2 .num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;letter-spacing:0}
+  .hint{font-size:12px;color:var(--ink-mute);margin:6px 0 10px}
+
+  textarea{width:100%;font:inherit;font-size:13px;resize:vertical;border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:8px 10px;color:var(--ink);line-height:1.6}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  input[type=text]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:5px 9px;background:var(--paper);color:var(--ink)}
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  input[type=number]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--paper);color:var(--ink);width:62px}
+  input[type=number]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--paper);max-width:100%}
+  input[type=checkbox]{accent-color:var(--accent)}
+
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}
+
+  .msg{padding:7px 12px;border-radius:4px;font-size:12.5px;margin:10px 0 0;display:none;line-height:1.6}
+  .msg.warn{display:block;background:var(--warn-bg);color:var(--warn)}
+  .msg.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+
+  .table-wrap{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:auto}
+  .table-wrap.tall{max-height:calc(100vh - 280px)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  thead th{position:sticky;top:0;background:#f7f8f8;z-index:2;text-align:left;font-size:12px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid var(--ink);padding:7px 10px;white-space:nowrap}
+  tbody td{border-bottom:1px solid var(--line);padding:5px 10px;vertical-align:middle}
+  tbody tr:hover{background:var(--accent-hl)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .empty-tip{font-size:12px;color:var(--ink-mute);padding:8px 2px}
+
+  .obj-list{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
+  .obj-list li{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:4px 6px 4px 10px;font-size:13px}
+  .obj-list li span{flex:1;word-break:break-all}
+  .obj-list li button{border:none;background:transparent;color:var(--ink-mute);padding:0 4px;font-size:15px;line-height:1}
+  .obj-list li button:hover{background:transparent;color:var(--danger)}
+
+  .wcell{font-weight:700;font-size:15px}
+
+  footer{padding:14px 18px 26px;color:var(--ink-mute);font-size:12px;line-height:1.8;border-top:1px solid var(--line);margin-top:2px}
+  footer b{color:var(--ink-soft)}
+
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;padding:8px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .modal-mask{position:fixed;inset:0;background:rgba(18,19,23,.45);z-index:80;display:none;align-items:center;justify-content:center}
+  .modal-mask.show{display:flex}
+  .modal{background:var(--paper);border-radius:6px;padding:20px 22px;width:min(620px,94vw);max-height:82vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{font-size:15px;margin-bottom:12px}
+  .modal .row{justify-content:flex-end;margin-top:16px}
+  .help-body p{font-size:13px;line-height:1.75;margin-bottom:10px;color:var(--ink-soft)}
+  .help-body b{color:var(--ink)}
+  .help-body code{background:#f1f3f4;padding:0 4px;border-radius:3px;font-size:12px}
+
+  .rules-box{margin-top:8px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:12px;display:none}
+  .rules-box.on{display:block}
+  .rules-box .rl{display:flex;gap:10px;align-items:center;padding:2px 0;flex-wrap:wrap}
+  .rules-box .rl b{font-variant-numeric:tabular-nums;font-weight:600}
+  .rules-box .rl.ok{color:var(--ok)}
+  .rules-box .rl.warn{color:var(--danger)}
+</style>
+<style>
+  .sub-row td{padding:0 8px 10px 8px;background:var(--accent-hl)}
+  .sub-row .table-wrap{border:none}
+  .sub-row table{font-size:13px}
+  .wcell{font-weight:700;font-size:15px}
+  .done-flag{color:var(--ok);font-size:12px;margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar1">
+    <h1>专家评价工具</h1>
+    <span class="local-badge">完全本地运行 · 数据不出本机</span>
+    <span class="spacer"></span>
+    <span style="font-size:12px;color:#cfe8ea">供专家本人填写 · 填完导出给工作人员汇总</span>
+    <button id="btnHelp" style="background:transparent;border-color:rgba(255,255,255,.55);color:#fff">使用说明</button>
+  </div>
+  <div class="bar2">
+    <div class="stat"><b id="stObj">0</b><span>被评对象</span></div>
+    <div class="stat"><b id="stDone">0</b><span>已完成评价</span></div>
+    <div class="spacer"></div>
+    <button class="primary" id="btnExport">导出给评价汇总工具</button>
+    <button class="ghost" id="btnExportForm">导出个人评价表 Excel</button>
+    <button class="ghost" id="btnBackup">备份</button>
+    <button class="ghost" id="btnRestore">恢复</button>
+    <button class="danger-ghost" id="btnWipe">清空</button>
+    <input type="file" id="fileRestore" accept=".json" hidden>
+  </div>
+</header>
+
+<main>
+  <!-- 左栏 -->
+  <section class="col-left">
+    <h2><span class="num">1</span>项目与评价方式</h2>
+    <div class="row">
+      <span style="font-size:13px;white-space:nowrap">项目名称</span>
+      <input type="text" id="projName" placeholder="由工作人员告知，如：2026 年中职专业评估" style="flex:1;min-width:0">
+    </div>
+    <div class="row mt8">
+      <span style="font-size:13px;white-space:nowrap">评价方式</span>
+      <select id="modeSel" style="flex:1;min-width:0">
+        <option value="detail">细分指标打分</option>
+        <option value="overall">评分</option>
+        <option value="grade">等第制</option>
+      </select>
+    </div>
+    <div class="row mt8">
+      <span style="font-size:13px;white-space:nowrap">专家姓名</span>
+      <input type="text" id="expertName" placeholder="您的姓名，导出文件会带上" style="flex:1;min-width:0">
+    </div>
+    <div class="row mt8">
+      <label style="display:flex;gap:4px;align-items:center;font-size:12.5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="optRank"> 附加「排序」列</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12.5px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="optRec" checked> 附加「是否推荐」列</label>
+    </div>
+    <div class="row mt8">
+      <button class="ghost" id="btnExample" style="flex:1">载入示例（演示当前方式）</button>
+    </div>
+    <p class="hint">本表由<b>一位专家</b>填写；评价方式由工作人员事先确定。「排序」「是否推荐」两列可按需勾选附加，会显示在打分表和导出的评价表中。</p>
+
+    <h2 class="mt20"><span class="num">2</span>被评对象</h2>
+    <textarea id="objText" rows="3" placeholder="把本组被评学校/单位/项目批量粘贴进来，每行一个；如需区分「单位」和「名称」，用 Tab 分隔：单位⇥名称&#10;上海市工业技术学校&#10;某某区教育局⇥上海市现代职业技术学校"></textarea>
+    <div class="row mt8">
+      <button class="primary" id="btnAddObjs" style="flex:1">添加被评对象</button>
+    </div>
+    <ul class="obj-list" id="objList"></ul>
+    <p class="hint">请与工作人员提供的名单核对，顺序不影响汇总（按名称对应）。</p>
+
+    <div id="critBox">
+      <h2 class="mt20"><span class="num">3</span>细分指标</h2>
+      <textarea id="critText" rows="3" placeholder="每行一条：指标名称 ⇥ 满分 ⇥ 权重（权重可省略，默认 1）&#10;一般由工作人员提供，直接粘贴即可"></textarea>
+      <div class="row mt8">
+        <button class="ghost" id="btnImportCrit" style="flex:1">导入指标（追加）</button>
+      </div>
+      <div class="table-wrap mt8">
+        <table>
+          <thead><tr><th style="width:26px">#</th><th>指标名称</th><th style="width:56px">满分</th><th style="width:56px">权重</th><th style="width:50px">操作</th></tr></thead>
+          <tbody id="critTbody"></tbody>
+        </table>
+      </div>
+      <div class="row mt8">
+        <button class="small" id="btnAddCrit">＋ 添加</button>
+        <button class="small danger-ghost" id="btnClearCrit">清空</button>
+      </div>
+    </div>
+
+    <div id="gradeBox" style="display:none">
+      <h2 class="mt20"><span class="num">4</span>等第设置</h2>
+      <textarea id="gradesInput" rows="4" placeholder="每行一个等第，从高到低，例如：&#10;优秀&#10;良好&#10;合格&#10;不合格"></textarea>
+      <p class="hint" style="margin-bottom:6px"><b>等第比例控制</b>（可选）：每行一条「等第或等第组合 ⇥ 上限%」，组合用 ＋ 连接；录入等第后实时校验是否超限。</p>
+      <textarea id="gradeRulesInput" rows="3" placeholder="如：&#10;优秀 ⇥ 20&#10;优秀＋良好 ⇥ 45&#10;优秀＋良好＋合格 ⇥ 80"></textarea>
+      <div class="rules-box" id="gradeRulesBox"></div>
+      <p class="hint">等第名称和比例要求由工作人员确定；此处已由工作人员按项目设置好，无需修改。</p>
+    </div>
+  </section>
+
+  <!-- 右栏：逐对象评价 -->
+  <section class="col-right">
+    <h2><span class="num">5</span>评价（逐被评对象）</h2>
+    <div id="scoreHint" class="msg"></div>
+    <div class="table-wrap tall mt8">
+      <table id="scoreTable"></table>
+    </div>
+    <p class="hint mt8" id="modeHint"></p>
+  </section>
+</main>
+
+<footer>
+  <b>使用流程：</b>工作人员把本工具（或在线地址）和名单、指标发给专家 → 专家填好本表后点「导出给评价汇总工具」，把生成的 txt 文件发回 → 工作人员在「04 评价汇总工具」里粘贴导入，自动按姓名归并、按对象汇总。<br>
+  <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份」导出 JSON 存档。
+</footer>
+
+<div id="toast"></div>
+
+<div class="modal-mask" id="helpMask">
+  <div class="modal">
+    <h3>使用说明</h3>
+    <div class="help-body">
+      <p><b>第一步 · 确认项目。</b>填好项目名称、评价方式（由工作人员事先告知）和您的姓名；「排序」「是否推荐」两列按需勾选。点「载入示例」可演示当前方式的数据样子，用完点「清空」即可。</p>
+      <p><b>第二步 · 核对名单。</b>把工作人员提供的被评名单粘贴到左侧（每行一个）；如需区分单位和名称，一行内用 Tab 分隔：单位⇥名称。</p>
+      <p><b>第三步 · 评价。</b>右侧逐个对象填写：<b>细分指标模式</b>对每个指标填得分，评价得分自动算出；<b>评分模式</b>填一个分数；<b>等第模式</b>在下拉框选等第，左侧可设等第比例控制（单个等第或组合的上限%，超限会标红提示）。已完成的对象会标记「已录」。</p>
+      <p><b>第四步 · 导出交回。</b>全部完成后点顶栏「导出给评价汇总工具」，浏览器会下载一个 txt 文件（并尝试复制到剪贴板），把这个文件发回给工作人员即可。如需打印签字存档，点「导出个人评价表 Excel」，会生成一张正式评价表：表头为评审项目名称和「专家个人评价表」，表内有序号、被评对象单位、被评对象名称、评价结果（及勾选的排序、是否推荐列），表尾留专家签名和日期栏，打印后手填即可。</p>
+      <p><b>数据安全。</b>本工具不联网，评价数据只存在当前浏览器本地；导出的 txt 请通过单位认可的渠道传回，勿上传到公开网盘。</p>
+    </div>
+    <div class="row"><button class="primary" id="helpClose">知道了</button></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* =========================================================
+   专家评价工具 —— 纯本地实现
+   一位专家对本组多个被评对象评价；三种方式：
+   细分指标打分 / 评分 / 等第制（等第可设比例控制）
+   均可附加「排序」「是否推荐」列
+   导出给 04 号评价汇总工具
+   数据仅存放于 localStorage，无任何网络请求
+   ========================================================= */
+const LS_KEY = "expert_scoring_tool_data_v1";
+const MODE_LABEL = {detail:"细分指标打分", overall:"评分", grade:"等第制"};
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function esc(s){
+  return String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmt(x, d){ return (x==null||isNaN(x)) ? "—" : (+x).toFixed(d==null?1:d); }
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime||"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function dispName(o){ return o.unit ? o.unit+" · "+o.name : o.name; }
+function expName(o){ return o.unit ? o.unit+" "+o.name : o.name; }
+
+/* ---------- 数据 ---------- */
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.objects)){
+        if(typeof s.optRank !== "boolean") s.optRank = false;
+        if(typeof s.optRec !== "boolean") s.optRec = true;
+        if(!Array.isArray(s.gradeRules)) s.gradeRules = [];
+        s.gradeRules = s.gradeRules.filter(r=>r && Array.isArray(r.set) && r.set.length && isFinite(+r.cap))
+                                   .map(r=>({set:r.set.map(String), cap:+r.cap}));
+        s.objects.forEach(o=>{ if(o.unit == null) o.unit = ""; });
+        Object.values(s.recs||{}).forEach(r=>{
+          r.overall = (r.overall==null) ? NaN : +r.overall;
+          r.rank = (r.rank==null) ? NaN : +r.rank;
+          r.items = (r.items||[]).map(v => (v==null) ? NaN : +v);
+          if(r.rec == null) r.rec = null;
+          if(r.grade == null) r.grade = "";
+        });
+        return s;
+      }
+    }
+  }catch(e){}
+  return {
+    project:"", mode:"detail", expertName:"", optRank:false, optRec:true,
+    grades:["优秀","良好","合格","不合格"], gradeRules:[],
+    criteria:[], objects:[], recs:{}
+  };
+}
+let state = loadState();
+/* 细分指标展开状态（默认全部展开） */
+const expanded = new Set();
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function rec(oid){
+  if(!state.recs[oid]) state.recs[oid] = {items:[], overall:NaN, rec:null, rank:NaN, grade:""};
+  return state.recs[oid];
+}
+function weightedFromItems(items){
+  let wS = 0, wAcc = 0;
+  state.criteria.forEach((c,j)=>{
+    const v = items ? items[j] : NaN;
+    if(!isNaN(v)){ wS += c.weight; wAcc += (v/c.max)*c.weight; }
+  });
+  return wS ? wAcc/wS*100 : NaN;
+}
+function objDone(o){
+  const r = rec(o.id);
+  if(state.mode === "detail") return r.items.some(v=>!isNaN(v));
+  if(state.mode === "overall") return !isNaN(r.overall);
+  return !!r.grade;
+}
+
+/* ---------- 项目设置 ---------- */
+$("#projName").oninput = e=>{ state.project = e.target.value; save(); };
+$("#modeSel").onchange = e=>{ state.mode = e.target.value; save(); renderAll(); };
+$("#expertName").oninput = e=>{ state.expertName = e.target.value; save(); };
+$("#optRank").onchange = e=>{ state.optRank = e.target.checked; save(); renderScores(); };
+$("#optRec").onchange = e=>{ state.optRec = e.target.checked; save(); renderScores(); };
+$("#gradesInput").onchange = e=>{
+  const gs = e.target.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  state.grades = gs.length ? gs : ["优秀","良好","合格","不合格"];
+  save(); renderScores(); renderRuleStatus();
+};
+$("#gradeRulesInput").onchange = e=>{
+  state.gradeRules = e.target.value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>{
+    const p = line.split(/\t|,|，|\|/).map(x=>x.trim());
+    const set = (p[0]||"").split(/[+＋]/).map(x=>x.trim()).filter(Boolean);
+    const cap = parseFloat(p[1]);
+    return (set.length && !isNaN(cap)) ? {set:set, cap:cap} : null;
+  }).filter(Boolean);
+  save(); renderRuleStatus();
+};
+
+/* ---------- 等第比例控制状态 ---------- */
+function renderRuleStatus(){
+  const box = $("#gradeRulesBox");
+  if(state.mode !== "grade" || !state.gradeRules.length){
+    box.className = "rules-box"; box.innerHTML = ""; return;
+  }
+  const total = state.objects.length;
+  box.innerHTML = state.gradeRules.map(r=>{
+    const cnt = state.objects.filter(o=> r.set.includes(rec(o.id).grade || "")).length;
+    const pct = total ? cnt/total*100 : 0;
+    const ok = pct <= r.cap + 1e-9;
+    return '<div class="rl '+(ok?"ok":"warn")+'"><span>'+esc(r.set.join("＋"))+" ≤ "+r.cap
+      +'%</span><b>'+cnt+"/"+total+" = "+pct.toFixed(1)+"%"+(ok?" ✓":"，已超上限")+"</b></div>";
+  }).join("");
+  box.className = "rules-box on";
+}
+
+/* ---------- 被评对象 ---------- */
+$("#btnAddObjs").onclick = ()=>{
+  const names = $("#objText").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length){ toast("请先粘贴被评对象"); return; }
+  let added = 0;
+  names.forEach(line0=>{
+    const p = line0.split("\t");
+    const unit = p.length > 1 ? p[0].trim() : "";
+    const n = (p.length > 1 ? p.slice(1).join("\t") : p[0]).trim();
+    if(!n) return;
+    if(!state.objects.some(o=>o.name===n && (o.unit||"")===unit)){ state.objects.push({id:uid(), name:n, unit:unit}); added++; }
+  });
+  $("#objText").value = "";
+  save(); renderAll();
+  toast("已添加 "+added+" 个被评对象"+(added<names.length?"（重复的已跳过）":""));
+};
+$("#objList").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const o = state.objects.find(x=>x.id===b.dataset.oid); if(!o) return;
+  if(!confirm("删除被评对象「"+dispName(o)+"」？已填的数据也会删除。")) return;
+  state.objects = state.objects.filter(x=>x.id!==o.id);
+  delete state.recs[o.id];
+  expanded.delete(o.id);
+  save(); renderAll();
+});
+function renderObjects(){
+  const list = $("#objList");
+  if(!state.objects.length){
+    list.innerHTML = '<li class="empty-tip" style="border:none;background:transparent">尚未添加被评对象</li>';
+  }else{
+    list.innerHTML = state.objects.map((o,i)=>
+      '<li><span>'+(i+1)+'. '+esc(dispName(o))+'</span><button title="删除" data-oid="'+o.id+'">×</button></li>'
+    ).join("");
+  }
+  $("#stObj").textContent = state.objects.length;
+}
+
+/* ---------- 细分指标 ---------- */
+$("#btnImportCrit").onclick = ()=>{
+  const txt = $("#critText").value;
+  if(!txt.trim()){ toast("请先粘贴指标文本"); return; }
+  let added = 0, dup = 0, bad = 0;
+  txt.split(/\r?\n/).forEach(line=>{
+    const p = line.split(/\t|,|，|\|/).map(x=>x.trim());
+    if(!p[0]) return;
+    const max = parseFloat(p[1]), w = parseFloat(p[2]);
+    if(isNaN(max) || max <= 0){ bad++; return; }
+    if(state.criteria.some(c=>c.name===p[0])){ dup++; return; }
+    state.criteria.push({id:uid(), name:p[0], max:max, weight:isNaN(w)?1:w});
+    added++;
+  });
+  $("#critText").value = "";
+  save(); renderCrit(); renderScores();
+  toast("已导入 "+added+" 项指标"+(dup?"（"+dup+" 项重名已跳过）":"")+(bad?"，跳过 "+bad+" 行":""));
+};
+$("#btnAddCrit").onclick = ()=>{
+  state.criteria.push({id:uid(), name:"指标名称", max:10, weight:1});
+  save(); renderCrit(); renderScores();
+};
+$("#btnClearCrit").onclick = ()=>{
+  if(!state.criteria.length) return;
+  if(!confirm("清空全部指标？各对象的细分得分也会清空。")) return;
+  state.criteria = [];
+  Object.values(state.recs).forEach(r=>r.items = []);
+  save(); renderAll();
+};
+$("#critTbody").addEventListener("input", e=>{
+  const el = e.target;
+  const c = state.criteria.find(x=>x.id===el.dataset.cid);
+  if(!c) return;
+  if(el.dataset.f === "name") c.name = el.value;
+  else if(el.dataset.f === "max") c.max = +el.value || 0;
+  else if(el.dataset.f === "weight") c.weight = +el.value || 0;
+  save(); renderScores();
+});
+$("#critTbody").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(!confirm("删除该指标？")) return;
+  const idx = state.criteria.findIndex(c=>c.id===b.dataset.cid);
+  if(idx < 0) return;
+  state.criteria.splice(idx,1);
+  Object.values(state.recs).forEach(r=>r.items.splice(idx,1));
+  save(); renderAll();
+});
+function renderCrit(){
+  const tb = $("#critTbody");
+  if(!state.criteria.length){
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-mute);padding:20px 0">暂无指标，请粘贴或添加</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.criteria.map((c,i)=>
+    '<tr><td class="hint" style="margin:0">'+(i+1)+'</td>'
+    +'<td><input type="text" data-cid="'+c.id+'" data-f="name" value="'+esc(c.name)+'"></td>'
+    +'<td><input type="number" data-cid="'+c.id+'" data-f="max" min="0" value="'+c.max+'"></td>'
+    +'<td><input type="number" data-cid="'+c.id+'" data-f="weight" min="0" step="0.05" value="'+c.weight+'"></td>'
+    +'<td><button class="small danger-ghost" data-cid="'+c.id+'">删除</button></td></tr>'
+  ).join("");
+}
+</script>
+<script>
+/* ---------- 逐对象评价 ---------- */
+function renderScores(){
+  const t = $("#scoreTable");
+  const done = state.objects.filter(objDone).length;
+  $("#stDone").textContent = done;
+  $("#modeHint").textContent = {
+    detail:"细分指标模式：点每个对象旁的「细分」展开/收起指标录入，评价得分自动计算。",
+    overall:"评分模式：每个对象填一个分数（0–100）。",
+    grade:"等第模式：在每个对象的下拉框中选择等第；比例要求见左侧「等第比例控制」，超限会标红。"
+  }[state.mode];
+  if(!state.objects.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">先在左侧添加被评对象，再逐行评价。</td></tr>';
+    $("#scoreHint").className = "msg"; $("#scoreHint").textContent = "";
+    renderRuleStatus();
+    return;
+  }
+  if(state.mode === "detail" && !state.criteria.length){
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">细分指标模式：请先在左侧「细分指标」中粘贴或添加指标。</td></tr>';
+    $("#scoreHint").className = "msg"; $("#scoreHint").textContent = "";
+    renderRuleStatus();
+    return;
+  }
+  const oRank = state.optRank ? '<th style="width:64px">排序</th>' : "";
+  const oRec = state.optRec ? '<th style="width:86px">是否推荐</th>' : "";
+  let h = "";
+  if(state.mode === "detail"){
+    h = "<thead><tr><th style=\"min-width:150px\">被评对象</th><th style=\"width:110px\">评价得分</th>"
+      + oRank + oRec + "<th>细分指标得分（指标名 ⇥ 满分）</th><th style=\"width:64px\">操作</th></tr></thead><tbody>";
+    state.objects.forEach(o=>{
+      const r = rec(o.id);
+      const w = weightedFromItems(r.items);
+      const isDone = r.items.some(v=>!isNaN(v));
+      h += "<tr data-orow=\""+o.id+"\"><td style=\"font-weight:600\">"+esc(dispName(o))+(isDone?'<span class="done-flag">● 已录</span>':"")+"</td>"
+        + "<td class=\"num\"><span class=\"wcell\" id=\"w-"+o.id+"\">"+fmt(w)+"</span></td>"
+        + (state.optRank ? "<td class=\"num\"><input type=\"number\" min=\"1\" step=\"1\" data-f=\"rank\" data-oid=\""+o.id+"\" placeholder=\"—\" value=\""+(isNaN(r.rank)?"":r.rank)+"\"></td>" : "")
+        + (state.optRec ? "<td><label style=\"display:flex;gap:5px;align-items:center;cursor:pointer;font-size:12.5px;white-space:nowrap\"><input type=\"checkbox\" data-f=\"rec\" data-oid=\""+o.id+"\""+(r.rec?" checked":"")+">推荐</label></td>" : "")
+        + "<td></td>"
+        + "<td><button class=\"small ghost\" data-act=\"toggle\" data-oid=\""+o.id+"\">"+(expanded.has(o.id)?"收起":"细分")+"</button></td></tr>";
+      if(expanded.has(o.id)){
+        const pad = 2 + (state.optRank?1:0) + (state.optRec?1:0);
+        let padTds = "";
+        for(let k=0;k<pad;k++) padTds += "<td></td>";
+        h += "<tr class=\"sub-row\">"+padTds+"<td colspan=\"2\"><div class=\"table-wrap\"><table><tbody>";
+        state.criteria.forEach((c,j)=>{
+          const v = r.items[j];
+          h += "<tr><td style=\"width:46px\" class=\"hint\">"+(j+1)+"</td><td>"+esc(c.name)+' <span class="hint" style="display:inline">（满分 '+c.max+"）</span></td>"
+            + "<td style=\"width:110px\"><input type=\"number\" min=\"0\" max=\""+c.max+"\" step=\"0.5\" data-oid=\""+o.id+"\" data-j=\""+j+"\" placeholder=\"0–"+c.max+"\" value=\""+(isNaN(v)?"":v)+"\"></td></tr>";
+        });
+        h += "</tbody></table></div></td></tr>";
+      }
+    });
+  }else if(state.mode === "overall"){
+    h = "<thead><tr><th style=\"min-width:170px\">被评对象</th><th style=\"width:130px\">评分（0–100）</th>"+oRank+oRec+"</tr></thead><tbody>";
+    state.objects.forEach(o=>{
+      const r = rec(o.id);
+      const isDone = !isNaN(r.overall);
+      h += "<tr><td style=\"font-weight:600\">"+esc(dispName(o))+(isDone?'<span class="done-flag">● 已录</span>':"")+"</td>"
+        + "<td class=\"num\"><input type=\"number\" min=\"0\" max=\"100\" step=\"0.5\" data-f=\"overall\" data-oid=\""+o.id+"\" placeholder=\"—\" value=\""+(isNaN(r.overall)?"":r.overall)+"\"></td>"
+        + (state.optRank ? "<td class=\"num\"><input type=\"number\" min=\"1\" step=\"1\" data-f=\"rank\" data-oid=\""+o.id+"\" placeholder=\"—\" value=\""+(isNaN(r.rank)?"":r.rank)+"\"></td>" : "")
+        + (state.optRec ? "<td><label style=\"display:flex;gap:5px;align-items:center;cursor:pointer;font-size:12.5px;white-space:nowrap\"><input type=\"checkbox\" data-f=\"rec\" data-oid=\""+o.id+"\""+(r.rec?" checked":"")+">推荐</label></td>" : "")
+        + "</tr>";
+    });
+  }else{
+    h = "<thead><tr><th style=\"min-width:170px\">被评对象</th><th style=\"width:170px\">等第</th>"+oRank+oRec+"</tr></thead><tbody>";
+    state.objects.forEach(o=>{
+      const r = rec(o.id);
+      const opts = '<option value="">—</option>' + state.grades.map(g=>'<option value="'+esc(g)+'"'+(r.grade===g?" selected":"")+'>'+esc(g)+"</option>").join("");
+      h += "<tr><td style=\"font-weight:600\">"+esc(dispName(o))+(r.grade?'<span class="done-flag">● 已录</span>':"")+"</td>"
+        + "<td><select data-f=\"grade\" data-oid=\""+o.id+"\" style=\"width:140px\">"+opts+"</select></td>"
+        + (state.optRank ? "<td class=\"num\"><input type=\"number\" min=\"1\" step=\"1\" data-f=\"rank\" data-oid=\""+o.id+"\" placeholder=\"—\" value=\""+(isNaN(r.rank)?"":r.rank)+"\"></td>" : "")
+        + (state.optRec ? "<td><label style=\"display:flex;gap:5px;align-items:center;cursor:pointer;font-size:12.5px;white-space:nowrap\"><input type=\"checkbox\" data-f=\"rec\" data-oid=\""+o.id+"\""+(r.rec?" checked":"")+">推荐</label></td>" : "")
+        + "</tr>";
+    });
+  }
+  t.innerHTML = h + "</tbody>";
+  /* 完成度提示 */
+  const msg = $("#scoreHint");
+  if(done === state.objects.length && done > 0){
+    msg.className = "msg ok"; msg.textContent = "√ 全部 "+done+" 个对象已完成，可以点顶栏「导出给评价汇总工具」交回工作人员。";
+  }else{
+    msg.className = "msg"; msg.textContent = "已完成 "+done+" / "+state.objects.length+" 个对象。";
+  }
+  renderRuleStatus();
+}
+$("#scoreTable").addEventListener("input", e=>{
+  const el = e.target;
+  if(el.dataset.oid == null) return;
+  const r = rec(el.dataset.oid);
+  if(el.dataset.j != null){
+    r.items[+el.dataset.j] = (el.value==="") ? NaN : (+el.value || 0);
+    if(el.max !== "" && +el.value > +el.max) el.classList.add("over"); else el.classList.remove("over");
+    const w = weightedFromItems(r.items);
+    const cell = $("#w-"+el.dataset.oid);
+    if(cell) cell.textContent = fmt(w);
+    save();
+    updateDoneFlags();
+  }else if(el.dataset.f === "overall"){
+    r.overall = (el.value==="") ? NaN : (+el.value || 0);
+    save(); updateDoneFlags();
+  }else if(el.dataset.f === "rank"){
+    r.rank = (el.value==="") ? NaN : (+el.value || 0);
+    save();
+  }
+});
+$("#scoreTable").addEventListener("change", e=>{
+  const el = e.target;
+  if(el.dataset.oid == null) return;
+  const r = rec(el.dataset.oid);
+  if(el.dataset.f === "rec"){ r.rec = el.checked; save(); }
+  if(el.dataset.f === "grade"){ r.grade = el.value; save(); updateDoneFlags(); renderRuleStatus(); }
+});
+$("#scoreTable").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.act === "toggle"){
+    const oid = b.dataset.oid;
+    if(expanded.has(oid)) expanded.delete(oid); else expanded.add(oid);
+    renderScores();
+  }
+});
+function updateDoneFlags(){
+  /* 轻量刷新完成标记，不打断输入 */
+  let done = 0;
+  state.objects.forEach(o=>{
+    const rowEl = $("#scoreTable").querySelector('tr[data-orow="'+o.id+'"]')
+      || (()=>{ const el = $("#scoreTable").querySelector('input[data-oid="'+o.id+'"],select[data-oid="'+o.id+'"]'); return el && el.closest("tr"); })();
+    const isDone = objDone(o);
+    if(isDone) done++;
+    const nameTd = rowEl ? rowEl.children[0] : null;
+    if(nameTd){
+      let flag = nameTd.querySelector(".done-flag");
+      if(isDone && !flag){ flag = document.createElement("span"); flag.className = "done-flag"; flag.textContent = "● 已录"; nameTd.appendChild(flag); }
+      if(!isDone && flag) flag.remove();
+    }
+  });
+  $("#stDone").textContent = done;
+  const msg = $("#scoreHint");
+  if(done === state.objects.length && done > 0){
+    msg.className = "msg ok"; msg.textContent = "√ 全部 "+done+" 个对象已完成，可以点顶栏「导出给评价汇总工具」交回工作人员。";
+  }else{
+    msg.className = "msg"; msg.textContent = "已完成 "+done+" / "+state.objects.length+" 个对象。";
+  }
+}
+
+/* ---------- 示例（按当前方式） ---------- */
+$("#btnExample").onclick = ()=>{
+  if(!confirm("将载入当前评价方式的示例数据（替换现有对象和数据），继续？（可先备份）")) return;
+  state.objects = [{id:uid(), name:"甲学校", unit:""},{id:uid(), name:"乙学校", unit:""},{id:uid(), name:"丙学校", unit:""}];
+  expanded.clear(); state.objects.forEach(o=>expanded.add(o.id));
+  state.recs = {};
+  if(state.mode === "detail"){
+    state.expertName = state.expertName || "张教授";
+    state.criteria = [
+      {id:uid(), name:"人才培养目标与定位", max:30, weight:0.25},
+      {id:uid(), name:"师资队伍", max:30, weight:0.25},
+      {id:uid(), name:"教学条件与利用", max:20, weight:0.20},
+      {id:uid(), name:"教学建设与改革", max:20, weight:0.20},
+      {id:uid(), name:"培养质量与社会评价", max:20, weight:0.10}
+    ];
+    state.objects.forEach((o,j)=>{
+      state.recs[o.id] = {items: state.criteria.map((c,k)=>{
+        const v = Math.round(c.max*(0.8 + 0.05*Math.sin(j*1.3+k*0.8) - (j===2?0.08:0)));
+        return Math.max(0, Math.min(c.max, v));
+      }), overall:NaN, rec:j<2, rank:j+1, grade:""};
+    });
+  }else if(state.mode === "overall"){
+    state.expertName = state.expertName || "李教授";
+    const vals = [[88,true],[80,true],[72,false]];
+    state.objects.forEach((o,j)=>{ state.recs[o.id] = {items:[], overall:vals[j][0], rec:vals[j][1], rank:j+1, grade:""}; });
+  }else{
+    state.expertName = state.expertName || "王老师";
+    const vals = ["优秀","良好","合格"];
+    state.objects.forEach((o,j)=>{ state.recs[o.id] = {items:[], overall:NaN, rec:j<2, rank:j+1, grade:vals[j]}; });
+  }
+  if(!state.project) state.project = "中职专业评估（示例）";
+  save(); renderAll();
+  toast("已载入「"+MODE_LABEL[state.mode]+"」示例（3 个对象）");
+};
+
+/* ---------- 导出给汇总工具 ---------- */
+$("#btnExport").onclick = ()=>{
+  if(!state.expertName.trim()){ toast("请先填写专家姓名（左栏）"); return; }
+  if(!state.objects.length){ toast("请先添加被评对象"); return; }
+  if(state.mode === "detail" && !state.criteria.length){ toast("细分指标模式：请先设置指标"); return; }
+  const L = [];
+  L.push("【专家评价工具·导出】");
+  L.push("【评分方式】"+MODE_LABEL[state.mode]);
+  L.push("【专家】"+state.expertName.trim());
+  if(state.mode === "detail"){
+    L.push("【指标】");
+    state.criteria.forEach(c=>L.push(c.name+"\t"+(+c.max||0)+"\t"+(+c.weight||0)));
+  }
+  if(state.mode === "grade"){
+    L.push("【等第】");
+    L.push(state.grades.join("\t"));
+  }
+  L.push("【被评对象】");
+  state.objects.forEach(o=>L.push(expName(o)));
+  L.push("【得分】");
+  state.objects.forEach(o=>{
+    const r = rec(o.id);
+    if(state.mode === "detail"){
+      L.push(expName(o)+"\t"+state.criteria.map((c,j)=>isNaN(r.items[j])?"":(+r.items[j])).join("\t"));
+    }else if(state.mode === "overall"){
+      L.push(expName(o)+"\t"+(isNaN(r.overall)?"":r.overall)+"\t"+(r.rec?"是":"否"));
+    }else{
+      L.push(expName(o)+"\t"+(r.grade||""));
+    }
+  });
+  const txt = L.join("\n");
+  const fname = (state.project||"评价项目")+"_专家评价_"+state.expertName.trim()+".txt";
+  download(fname.replace(/[\\/:*?"<>|\s]+/g,"_"), txt);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(
+      ()=>toast("已导出并复制到剪贴板，请发回给工作人员"),
+      ()=>toast("已导出文件，请把 txt 发回给工作人员")
+    );
+  }else{
+    toast("已导出文件，请把 txt 发回给工作人员");
+  }
+};
+
+/* ---------- 导出专家个人评价表 Excel（纯 JS 生成 xlsx） ---------- */
+const CRC_T = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function u8concat(arrs){
+  let n = 0; arrs.forEach(a=>n+=a.length);
+  const out = new Uint8Array(n); let p = 0;
+  arrs.forEach(a=>{ out.set(a,p); p+=a.length; });
+  return out;
+}
+function buildZip(files){ /* files: [{name, data(Uint8Array)}]，store 无压缩 */
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  files.forEach(f=>{
+    const nb = enc.encode(f.name), db = f.data, crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);   /* UTF-8 文件名 */
+    dv.setUint16(8, 0, true);        /* store */
+    dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, db.length, true);
+    dv.setUint32(22, db.length, true);
+    dv.setUint16(26, nb.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(nb, 30);
+    chunks.push(lh, db);
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    central.push(ch);
+    offset += lh.length + db.length;
+  });
+  const cdSize = central.reduce((a,c)=>a+c.length, 0);
+  const eoc = new Uint8Array(22);
+  const ev = new DataView(eoc.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return u8concat([...chunks, ...central, eoc]);
+}
+function xmlEsc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function colL(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+const XLSX_C = (v, s) => ({v:v, s:(s||0)});
+function sheetXml(rows, o){
+  o = o || {};
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  if(o.widths){
+    x += "<cols>";
+    o.widths.forEach((w,i)=>{ x += '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'; });
+    x += "</cols>";
+  }
+  x += "<sheetData>";
+  rows.forEach((r,i)=>{
+    const ht = o.rowHts && o.rowHts[i+1] ? ' ht="'+o.rowHts[i+1]+'" customHeight="1"' : "";
+    x += '<row r="'+(i+1)+'"'+ht+'>';
+    r.forEach((c,j)=>{
+      if(c == null) return;
+      const v = (typeof c === "object" && "v" in c) ? c.v : c;
+      const s = (typeof c === "object" && "v" in c) ? (c.s || 0) : 0;
+      if(v === "" || v == null) return;
+      const ref = colL(j)+(i+1);
+      const sa = s ? ' s="'+s+'"' : "";
+      if(typeof v === "number" && isFinite(v)) x += '<c r="'+ref+'"'+sa+'><v>'+v+'</v></c>';
+      else x += '<c r="'+ref+'"'+sa+' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';
+    });
+    x += "</row>";
+  });
+  x += "</sheetData>";
+  if(o.merges && o.merges.length){
+    x += '<mergeCells count="'+o.merges.length+'">'+o.merges.map(m=>'<mergeCell ref="'+m+'"/>').join("")+'</mergeCells>';
+  }
+  return x + "</worksheet>";
+}
+const XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  + '<fonts count="3">'
+  + '<font><sz val="11"/><name val="宋体"/></font>'
+  + '<font><b/><sz val="16"/><name val="宋体"/></font>'
+  + '<font><b/><sz val="11"/><name val="宋体"/></font>'
+  + '</fonts>'
+  + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+  + '<borders count="2"><border/>'
+  + '<border><bottom style="thin"><color indexed="0"/></bottom></border></borders>'
+  + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  + '<cellXfs count="5">'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf>'
+  + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+  + '</cellXfs>'
+  + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+  + '<dxfs count="0"/>'
+  + '<tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleLight16"/>'
+  + '</styleSheet>';
+function xlsxBlob(rows, sheetName, o){
+  const enc = new TextEncoder();
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + '</Types>';
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + '</Relationships>';
+  const workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+    + '<sheet name="'+xmlEsc(sheetName)+'" sheetId="1" r:id="rId1"/>'
+    + '</sheets></workbook>';
+  const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    + '</Relationships>';
+  const files = [
+    {name:"[Content_Types].xml", data:enc.encode(contentTypes)},
+    {name:"_rels/.rels", data:enc.encode(rootRels)},
+    {name:"xl/workbook.xml", data:enc.encode(workbookXml)},
+    {name:"xl/_rels/workbook.xml.rels", data:enc.encode(workbookRels)},
+    {name:"xl/styles.xml", data:enc.encode(XLSX_STYLES)},
+    {name:"xl/worksheets/sheet1.xml", data:enc.encode(sheetXml(rows, o))}
+  ];
+  return new Blob([buildZip(files)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+$("#btnExportForm").onclick = ()=>{
+  if(!state.expertName.trim()){ toast("请先填写专家姓名（左栏）"); return; }
+  if(!state.objects.length){ toast("请先添加被评对象"); return; }
+  try{
+    const name = state.expertName.trim();
+    /* 结果列：按当前评价方式取列名与取值 */
+    let headResult, valOf;
+    if(state.mode === "detail"){
+      headResult = "评价得分";
+      valOf = r => { const w = weightedFromItems(r.items); return isNaN(w) ? null : Math.round(w*100)/100; };
+    }else if(state.mode === "overall"){
+      headResult = "评分";
+      valOf = r => isNaN(r.overall) ? null : Math.round(r.overall*100)/100;
+    }else{
+      headResult = "评价等级";
+      valOf = r => r.grade || null;
+    }
+    const cols = ["序号","被评对象单位","被评对象名称",headResult];
+    if(state.optRank) cols.push("排序");
+    if(state.optRec) cols.push("是否推荐");
+    const ncol = cols.length;
+    const lastCol = colL(ncol-1);
+    const rows = [];
+    rows.push([XLSX_C("评审项目名称："+(state.project||"—"),1)]);
+    rows.push([XLSX_C("专家个人评价表",1)]);
+    rows.push(cols.map(c=>XLSX_C(c,2)));
+    state.objects.forEach((o,i)=>{
+      const r = rec(o.id);
+      const row = [XLSX_C(i+1,3), o.unit || null, o.name, valOf(r)];
+      if(state.optRank) row.push(isNaN(r.rank) ? null : XLSX_C(r.rank,3));
+      if(state.optRec) row.push(r.rec == null ? null : (r.rec ? "推荐" : "不推荐"));
+      rows.push(row);
+    });
+    rows.push([]);
+    rows.push([null, null, XLSX_C("专家签名：",4)]);
+    rows.push([]);
+    rows.push([null, null, "年      月      日"]);
+    const widths = [6,26,26,16];
+    if(state.optRank) widths.push(8);
+    if(state.optRec) widths.push(12);
+    const blob = xlsxBlob(rows, "专家个人评价表", {
+      merges:["A1:"+lastCol+"1", "A2:"+lastCol+"2"],
+      widths:widths,
+      rowHts:{1:26, 2:22}
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = ((state.project||"评价项目")+"_专家个人评价表_"+name).replace(/[\\/:*?"<>|\s]+/g,"_")+".xlsx";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast("已导出专家个人评价表（表尾签名、日期栏打印后手填）");
+  }catch(err){ toast("导出失败："+err.message); }
+};
+
+/* ---------- 备份 / 恢复 / 清空 ---------- */
+$("#btnBackup").onclick = ()=>{
+  download("专家评价工具备份_"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(state, null, 2), "application/json");
+  toast("备份文件已下载");
+};
+$("#btnRestore").onclick = ()=>$("#fileRestore").click();
+$("#fileRestore").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const o = JSON.parse(String(rd.result));
+      if(!o || !Array.isArray(o.objects)) throw new Error("不是本工具的备份文件");
+      if(!confirm("恢复备份将覆盖当前浏览器中的全部数据，确定继续？")) return;
+      state = o;
+      if(!state.recs) state.recs = {};
+      if(typeof state.optRank !== "boolean") state.optRank = false;
+      if(typeof state.optRec !== "boolean") state.optRec = true;
+      if(!Array.isArray(state.gradeRules)) state.gradeRules = [];
+      state.objects.forEach(oo=>{ if(oo.unit == null) oo.unit = ""; });
+      Object.values(state.recs).forEach(r=>{
+        r.overall = (r.overall==null) ? NaN : +r.overall;
+        r.rank = (r.rank==null) ? NaN : +r.rank;
+        r.items = (r.items||[]).map(v => (v==null) ? NaN : +v);
+        if(r.rec == null) r.rec = null;
+        if(r.grade == null) r.grade = "";
+      });
+      expanded.clear(); state.objects.forEach(oo=>expanded.add(oo.id));
+      save(); renderAll();
+      toast("备份已恢复");
+    }catch(err){ toast("恢复失败："+err.message); }
+  };
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+};
+$("#btnWipe").onclick = ()=>{
+  if(!confirm("将清空本工具在浏览器中的全部数据（含对象、指标、评价），确定？建议先备份。")) return;
+  localStorage.removeItem(LS_KEY);
+  state = loadState();
+  expanded.clear();
+  renderAll();
+  toast("已清空");
+};
+
+/* ---------- 帮助 ---------- */
+$("#btnHelp").onclick = ()=>$("#helpMask").classList.add("show");
+$("#helpClose").onclick = ()=>$("#helpMask").classList.remove("show");
+$("#helpMask").addEventListener("click", e=>{ if(e.target.id === "helpMask") e.target.classList.remove("show"); });
+
+/* ---------- 汇总渲染 ---------- */
+function renderAll(){
+  $("#projName").value = state.project;
+  $("#modeSel").value = state.mode;
+  $("#expertName").value = state.expertName;
+  $("#optRank").checked = !!state.optRank;
+  $("#optRec").checked = state.optRec !== false;
+  $("#gradesInput").value = (state.grades||[]).join("\n");
+  $("#gradeRulesInput").value = (state.gradeRules||[]).map(r=>r.set.join("＋")+"\t"+r.cap).join("\n");
+  $("#critBox").style.display = state.mode === "detail" ? "" : "none";
+  $("#gradeBox").style.display = state.mode === "grade" ? "" : "none";
+  if(state.mode === "detail" && !expanded.size && state.objects.length) state.objects.forEach(o=>expanded.add(o.id));
+  renderObjects();
+  renderCrit();
+  renderScores();
+}
+renderAll();
+</script>
+</body>
+</html>
