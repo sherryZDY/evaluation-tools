@@ -63,6 +63,24 @@
     font-size:12px;color:var(--ink-mute);line-height:1.8;
   }
   footer b{color:var(--ink-soft)}
+
+  /* 版权署名角标 */
+  .zdy-mark{
+    position:fixed;right:12px;bottom:12px;z-index:60;
+    width:34px;height:34px;border-radius:8px;
+    background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    opacity:.82;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:default;
+  }
+  .zdy-mark:hover{opacity:1}
+  .zdy-tip{
+    position:absolute;right:40px;bottom:4px;width:max-content;max-width:240px;
+    background:var(--ink);color:#fff;font-size:11px;font-weight:400;
+    padding:6px 10px;border-radius:4px;line-height:1.6;text-align:left;
+    display:none;
+  }
+  .zdy-mark:hover .zdy-tip{display:block}
 </style>
 </head>
 <body>
@@ -117,7 +135,10 @@
 </main>
 
 <footer>
-  <b>说明：</b>所有工具均为纯本地页面，不连接任何服务器；录入的数据仅保存在当前浏览器的本地存储中，清除站点数据即删除。
+  <b>说明：</b>所有工具均为纯本地页面，不连接任何服务器；录入的数据仅保存在当前浏览器的本地存储中，清除站点数据即删除。<br>
+  <b>版权与免责：</b>本工具箱由 ZDY 制作并免费分享，仅供教育评估工作参考；工具结果由程序按所录数据自动生成，不构成正式结论，请以人工复核及正式评审程序为准。
 </footer>
+
+<div class="zdy-mark">ZDY<span class="zdy-tip">评估工具箱 · ZDY 制作 · 免费分享，仅供参考</span></div>
 </body>
 </html>
