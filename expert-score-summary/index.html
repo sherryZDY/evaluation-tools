@@ -163,8 +163,8 @@
     <div class="row mt8">
       <span style="font-size:13px;white-space:nowrap">评分方式</span>
       <select id="modeSel" style="flex:1;min-width:0">
-        <option value="detail">细项指标打分</option>
-        <option value="overall">总体评分＋是否推荐</option>
+        <option value="detail">细分指标打分</option>
+        <option value="overall">评分</option>
         <option value="grade">等第制</option>
       </select>
     </div>
@@ -233,7 +233,7 @@
     </div>
 
     <h2 class="mt20">导入专家评分（主要入口）</h2>
-    <textarea id="scoreText" rows="4" placeholder="粘贴 03 号「专家评分工具」导出的文本，可一次粘贴多位专家（每个导出块一位专家），同名专家自动覆盖：&#10;【专家评分工具·导出】&#10;【评分方式】总体评分＋是否推荐&#10;【专家】张教授&#10;【得分】&#10;甲学校 ⇥ 88 ⇥ 是 …&#10;也可以不用导出块，直接每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …（需先添加专家与被评对象）"></textarea>
+    <textarea id="scoreText" rows="4" placeholder="粘贴 03 号「专家评价工具」导出的文本，可一次粘贴多位专家（每个导出块一位专家），同名专家自动覆盖：&#10;【专家评价工具·导出】&#10;【评分方式】评分&#10;【专家】张教授&#10;【得分】&#10;甲学校 ⇥ 88 ⇥ 是 …&#10;也可以不用导出块，直接每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …（需先添加专家与被评对象）"></textarea>
     <div class="row mt8">
       <button class="ghost" id="btnImportScores">导入评分</button>
       <span class="hint" style="margin:0">已录 <b id="expCountInline">0</b> 位专家 × <b id="objCountInline">0</b> 个对象。</span>
@@ -264,7 +264,7 @@
 
 <footer>
   <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份全部数据」导出 JSON 存档。<br>
-  <b>配合使用：</b>各位专家在「03 专家评分工具」中打分并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。
+  <b>配合使用：</b>各位专家在「03 专家评价工具」中评价并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。
 </footer>
 
 <div id="toast"></div>
@@ -273,12 +273,12 @@
   <div class="modal">
     <h3>使用说明</h3>
     <div class="help-body">
-      <p><b>第一步 · 建项目。</b>填项目名称，选好<b>评分方式</b>：细项指标打分（按指标逐项）、总体评分＋是否推荐（一个分数加推荐勾选）、等第制（等第名称自己定，如 A/B/C/D 或 优秀/良好/合格）。一个项目一种方式。</p>
+      <p><b>第一步 · 建项目。</b>填项目名称，选好<b>评分方式</b>：细分指标打分（按指标逐项）、评分（一个分数）、等第制（等第名称自己定，如 A/B/C/D 或 优秀/良好/合格）。一个项目一种方式。</p>
       <p><b>第二步 · 录被评对象。</b>把本次评审涉及的学校/单位/项目批量粘贴进去（每行一个）。专家将对每个对象分别打分。</p>
-      <p><b>第三步 · 导入专家评分。</b>各位专家在「03 专家评分工具」打完分后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评分」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工打分，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
+      <p><b>第三步 · 导入专家评分。</b>各位专家在「03 专家评价工具」填完后会发回一个 txt 导出文件；把文件内容（可一次粘贴多位专家）粘贴到右侧导入框点「导入评分」，系统按【评分方式】【专家】【被评对象】【得分】各段自动解析：同名专家覆盖旧数据，对象自动按名称对应。也可以在矩阵里先「添加专家」再逐格手工打分，或按「姓名 ⇥ 对象1 ⇥ 对象2 …」每行一位批量导入。</p>
       <p><b>第四步 · 看汇总。</b>「评分汇总」按被评对象给出均分、去高低均分、最高/最低、标准差；总体模式附推荐人数与推荐率，等第模式附各等第人数和多数等第。细项模式还可在上方切换对象，查看每个指标的逐专家对比，偏离均分超阈值的分数自动<b>标黄</b>。</p>
       <p><b>第五步 · 看总览与导出。</b>「专家总览」是专家×对象矩阵，最后一行给出每个对象上的专家排名；「导出汇总 CSV」含汇总与总览两张表；「导出全部评分 Excel」生成真正的 .xlsx 文件，含「评分汇总 / 全部评分 / 专家总览」三个工作表，可用 Excel 或 WPS 直接打开。</p>
-      <p><b>与 03 号工具配合。</b>03 号是专家用打分表（细项/总体＋推荐/等第三种方式，各带示例），专家填完点「导出给汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总。一个项目全体专家应使用同一种评分方式，导入时会自动以导出文本为准切换。</p>
+      <p><b>与 03 号工具配合。</b>03 号是专家用打分表（细分指标/评分/等第三种方式，各带示例），专家填完点「导出给汇总工具」；本工具是工作人员用汇总端，粘贴导入后即出汇总。一个项目全体专家应使用同一种评分方式，导入时会自动以导出文本为准切换。</p>
       <p><b>数据安全。</b>本工具不联网，所有数据只存在当前浏览器本地。清除浏览器站点数据会删除全部内容，请定期点「备份全部数据」导出 JSON 存档。</p>
     </div>
     <div class="row"><button class="primary" id="helpClose">知道了</button></div>
@@ -288,7 +288,7 @@
 "use strict";
 /* =========================================================
    专家评审评分汇总工具 —— 纯本地实现
-   多被评对象 × 多专家 × 三种评分方式（细项/总体+推荐/等第）
+   多被评对象 × 多专家 × 三种评分方式（细分指标/评分/等第）
    数据仅存放于 localStorage，无任何网络请求
    ========================================================= */
 const LS_KEY = "expert_summary_tool_data_v2";
@@ -358,7 +358,7 @@ function weightedFromItems(items){
   });
   return wS ? wAcc/wS*100 : NaN;
 }
-/* 某专家在某对象的矩阵得分（细项模式优先用细项加权） */
+/* 某专家在某对象的矩阵得分（细分指标模式优先用细项加权） */
 function cellScore(e, o){
   const sc = scoreCell(e.id, o.id);
   if(state.mode === "detail"){
@@ -415,7 +415,7 @@ function renderObjects(){
   $("#objViewSel").innerHTML = state.objects.map(o=>'<option value="'+o.id+'">'+esc(o.name)+'</option>').join("");
 }
 
-/* ---------- 指标（细项模式） ---------- */
+/* ---------- 指标（细分指标模式） ---------- */
 $("#btnImportCrit").onclick = ()=>{
   const txt = $("#critText").value;
   if(!txt.trim()){ toast("请先粘贴指标文本"); return; }
@@ -500,7 +500,7 @@ $("#btnExample").onclick = ()=>{
     });
   });
   save(); renderAll();
-  toast("示例已载入（细项模式，含 3 对象 × 4 专家）");
+  toast("示例已载入（细分指标模式，含 3 对象 × 4 专家）");
 };
 $("#critTbody").addEventListener("input", e=>{
   const el = e.target;
@@ -635,7 +635,7 @@ $("#btnImportScores").onclick = ()=>{
     return;
   }
   if(/【\s*(指标|得分|专家|评分方式)\s*】/.test(txt)){
-    showMsg("#scoreMsg","warn","文本里有【】段但不是 03 号工具的导出格式，请在 03 号「专家评分工具」里重新导出");
+    showMsg("#scoreMsg","warn","文本里有【】段但不是 03 号工具的导出格式，请在 03 号「专家评价工具」里重新导出");
     return;
   }
   if(!state.objects.length){ toast("请先添加被评对象"); return; }
@@ -653,7 +653,7 @@ function parseExpertBlocks(txt){
   txt.split(/\r?\n/).forEach(line=>{
     const t = line.trim();
     if(!t) return;
-    if(t === "【专家评分工具·导出】"){ cur = {modeLabel:"", expert:"", critLines:[], gradeLine:"", scoreLines:[]}; blocks.push(cur); sec = null; return; }
+    if(t === "【专家评价工具·导出】" || t === "【专家评分工具·导出】"){ cur = {modeLabel:"", expert:"", critLines:[], gradeLine:"", scoreLines:[]}; blocks.push(cur); sec = null; return; }
     if(!cur) return;
     let m;
     if(m = t.match(/^【评分方式】\s*(.+)$/)) return void(cur.modeLabel = m[1].trim());
@@ -671,7 +671,7 @@ function parseExpertBlocks(txt){
 /* ---------- 批量导入 ---------- */
 /* 应用导出块：按名称归并专家/对象/指标，同名覆盖 */
 function applyExpertBlocks(blocks){
-  const MODE_FROM_LABEL = {"细项指标打分":"detail","总体评分＋是否推荐":"overall","等第制":"grade"};
+  const MODE_FROM_LABEL = {"细分指标打分":"detail","细项指标打分":"detail","评分":"overall","总体评分＋是否推荐":"overall","等第制":"grade"};
   const warn = [], names = [];
   let modeSwitched = false, repN = 0;
   blocks.forEach(b=>{
@@ -726,7 +726,7 @@ function applyExpertBlocks(blocks){
   });
   const msg = "已导入 "+names.length+" 位专家（"+names.join("、")+"）"
     +(repN?"，覆盖同名 "+repN+" 位":"")
-    +(modeSwitched?"；评分方式已按导出文本切换为「"+state.mode+"」":"");
+    +(modeSwitched?"；评分方式已按导出文本切换为「"+({detail:"细分指标打分",overall:"评分",grade:"等第制"}[state.mode])+"」":"");
   return {msg, warn};
 };
 function showMsg(sel, cls, text){
@@ -849,12 +849,12 @@ function renderSum(){
   }else{ msg.className = "msg"; msg.textContent = ""; }
   renderCritSum();
 }
-/* 细项模式的逐对象指标对比表 */
+/* 细分指标模式的逐对象指标对比表 */
 function renderCritSum(){
   const box = $("#sumTable");
   if(state.mode !== "detail"){ $("#sumHint").textContent = ""; return; }
   if(!state.criteria.length || !state.objects.length){
-    $("#sumHint").textContent = (!state.criteria.length ? "细项模式：请先在左侧录入指标。" : "");
+    $("#sumHint").textContent = (!state.criteria.length ? "细分指标模式：请先在左侧录入指标。" : "");
     return;
   }
   const oid = $("#objViewSel").value || state.objects[0].id;
@@ -953,7 +953,7 @@ function csvCell(sv){ sv=String(sv??""); return /[",\n]/.test(sv) ? '"'+sv.repla
 $("#btnExportCsv").onclick = ()=>{
   if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
   const lines = [];
-  lines.push("【按被评对象汇总】"+(state.project?(" 项目："+state.project):"")+"（评分方式：" + ({detail:"细项指标",overall:"总体评分+推荐",grade:"等第制"}[state.mode]) + "）");
+  lines.push("【按被评对象汇总】"+(state.project?(" 项目："+state.project):"")+"（评分方式：" + ({detail:"细分指标",overall:"评分",grade:"等第制"}[state.mode]) + "）");
   let head = "被评对象,有效评分,均分,去高低均分,最高,最低,标准差";
   if(state.mode === "overall") head += ",推荐数,推荐率";
   if(state.mode === "grade") head += ","+state.grades.map(csvCell).join(",")+",多数等第";
@@ -1117,7 +1117,7 @@ function rankListOf(values, higherBetter){
 $("#btnExportXlsx").onclick = ()=>{
   if(!state.objects.length || !state.experts.length){ toast("请先添加被评对象和专家"); return; }
   try{
-    const modeName = {detail:"细项指标打分", overall:"总体评分＋是否推荐", grade:"等第制"}[state.mode];
+    const modeName = {detail:"细分指标打分", overall:"评分", grade:"等第制"}[state.mode];
     /* 工作表1：评分汇总 */
     const s1 = [];
     s1.push(["按被评对象汇总", "项目："+(state.project||"—"), "评分方式："+modeName]);
@@ -1293,7 +1293,7 @@ function renderAll(){
   $("#objViewWrap").style.display = isDetail ? "" : "none";
   $("#objViewSel").style.display = isDetail ? "" : "none";
   $("#scoreText").placeholder = isDetail
-    ? "粘贴 03 号「专家评分工具」的导出文本，可一次粘贴多位专家；细项得分按对象名称自动归并。也可不用导出块，每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …"
+    ? "粘贴 03 号「专家评价工具」的导出文本，可一次粘贴多位专家；细分指标得分按对象名称自动归并。也可不用导出块，每位专家一行：姓名 ⇥ 对象1 ⇥ 对象2 …"
     : (isGrade
       ? "粘贴 03 号导出文本（可多位专家）；或每位专家一行：姓名 ⇥ 对象1等第 ⇥ 对象2等第 …（等第须与左侧设置一致）"
       : "粘贴 03 号导出文本（可多位专家）；或每位专家一行：姓名 ⇥ 对象1分数 ⇥ 对象2分数 …（可再跟 是/否 表示各对象是否推荐）");
