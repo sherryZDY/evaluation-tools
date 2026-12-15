@@ -135,6 +135,24 @@
   .help-body p{font-size:13px;line-height:1.75;margin-bottom:10px;color:var(--ink-soft)}
   .help-body b{color:var(--ink)}
   .help-body code{background:#f1f3f4;padding:0 4px;border-radius:3px;font-size:12px}
+
+  /* 版权署名角标 */
+  .zdy-mark{
+    position:fixed;right:12px;bottom:12px;z-index:60;
+    width:34px;height:34px;border-radius:8px;
+    background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    opacity:.82;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:default;
+  }
+  .zdy-mark:hover{opacity:1}
+  .zdy-tip{
+    position:absolute;right:40px;bottom:4px;width:max-content;max-width:240px;
+    background:var(--ink);color:#fff;font-size:11px;font-weight:400;
+    padding:6px 10px;border-radius:4px;line-height:1.6;text-align:left;
+    display:none;
+  }
+  .zdy-mark:hover .zdy-tip{display:block}
 </style>
 </head>
 <body>
@@ -279,8 +297,11 @@
 
 <footer>
   <b>数据安全说明：</b>本工具为纯本地页面，不连接任何服务器、不加载任何外部资源；所有数据仅保存在当前浏览器的本地存储（localStorage）中，请定期使用「备份全部数据」导出 JSON 存档。<br>
-  <b>配合使用：</b>各位专家在「03 专家评价工具」中评价并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。汇总表与图表可「一键导出汇总报告」便于汇报。
+  <b>配合使用：</b>各位专家在「03 专家评价工具」中评价并导出 txt，工作人员把一份或多份导出文本粘贴到上方导入框，即自动按专家姓名归并、按被评对象汇总；矩阵中也可手工补录或修改。汇总表与图表可「一键导出汇总报告」便于汇报。<br>
+  <b>版权与免责：</b>本工具由 ZDY 制作并免费分享，仅供教育评估工作参考；汇总结果由程序按所录数据自动生成，不构成正式结论，请以人工复核及正式评审程序为准。
 </footer>
+
+<div class="zdy-mark">ZDY<span class="zdy-tip">评估工具箱 · ZDY 制作 · 免费分享，仅供参考</span></div>
 
 <div id="toast"></div>
 
@@ -1426,7 +1447,7 @@ $("#btnExportReport").onclick = ()=>{
       +'<h2>评价结果可视化</h2>\n<div class="viz-grid">'+$("#vizGrid").innerHTML+'</div>\n'
       +'<h2>评价汇总（按被评对象）</h2>\n<table><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table>\n'
       +'<h2>专家总览</h2>\n<table><thead><tr>'+eth+'</tr></thead><tbody>'+etrs+'</tbody></table>\n'
-      +'<footer>本报告由「评价汇总工具」在本地生成，数据未经任何网络传输。</footer>\n'
+      +'<footer>本报告由「评价汇总工具」（ZDY 制作）在本地生成，数据未经任何网络传输；结果由程序按所录数据自动生成，仅供评估工作参考，请以人工复核为准。</footer>\n'
       +'</div>\n</body>\n</html>';
     download(((state.project||"评审")+"-评价结果汇总报告").replace(/[\\/:*?"<>|\s]+/g,"_")+".html", doc, "text/html;charset=utf-8");
     toast("已导出汇总报告 HTML（含图表与汇总表，双击即可查看）");
