@@ -1025,15 +1025,15 @@ $("#btnExportCsv").onclick = ()=>{
     lines.push(row);
   });
   lines.push("");
-  lines.push("【专家×对象矩阵】");
-  let mh = "专家";
-  state.objects.forEach(o=>mh += ","+csvCell(o.name));
-  mh += ",平均";
+  lines.push("【被评对象×专家矩阵】（行＝被评对象，列＝专家）");
+  let mh = "被评对象";
+  state.experts.forEach(e=>mh += ","+csvCell(e.name));
+  mh += ",均分";
   lines.push(mh);
-  state.experts.forEach(e=>{
-    let mr = csvCell(e.name);
+  state.objects.forEach(o=>{
+    let mr = csvCell(o.name);
     let sum = 0, cnt = 0;
-    state.objects.forEach(o=>{
+    state.experts.forEach(e=>{
       if(state.mode === "grade"){ mr += ","+csvCell(scoreCell(e.id,o.id).grade||""); }
       else{
         const v = cellScore(e,o);
@@ -1214,13 +1214,13 @@ $("#btnExportXlsx").onclick = ()=>{
         s2.push([e.name, o.name, scoreCell(e.id,o.id).grade||""]);
       }));
     }
-    /* 工作表3：专家总览（含对象内排名） */
+    /* 工作表3：被评对象×专家（行＝对象，列＝专家，含均分、对象内排名、专家平均） */
     const s3 = [];
-    s3.push(["专家", ...state.objects.map(o=>o.name), "平均"]);
-    state.experts.forEach(e=>{
-      const row = [e.name];
+    s3.push(["被评对象", ...state.experts.map(e=>e.name), "均分", "对象内排名"]);
+    state.objects.forEach(o=>{
+      const row = [o.name];
       let sum = 0, cnt = 0;
-      state.objects.forEach(o=>{
+      state.experts.forEach(e=>{
         if(state.mode === "grade"){ row.push(scoreCell(e.id,o.id).grade||"—"); }
         else{
           const v = cellScore(e,o);
@@ -1229,23 +1229,25 @@ $("#btnExportXlsx").onclick = ()=>{
         }
       });
       row.push(state.mode==="grade"||!cnt ? "—" : r2(sum/cnt));
-      s3.push(row);
-    });
-    const rankRow = ["对象内排名"];
-    state.objects.forEach(o=>{
       let rankOf;
       if(state.mode === "grade"){
         rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:state.grades.indexOf(scoreCell(e.id,o.id).grade)})), true);
       }else{
         rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:cellScore(e,o)})), false);
       }
-      rankRow.push(state.experts.map(e=>rankOf[e.id]||"—").join(" / "));
+      row.push(state.experts.map(e=>rankOf[e.id]||"—").join(" / "));
+      s3.push(row);
     });
-    rankRow.push("—");
-    s3.push(rankRow);
+    const avgRow = ["专家平均"];
+    state.experts.forEach(e=>{
+      const vals = state.objects.map(o=>cellScore(e,o)).filter(v=>!isNaN(v));
+      avgRow.push(state.mode==="grade"||!vals.length ? "—" : r2(vals.reduce((a,b)=>a+b,0)/vals.length));
+    });
+    avgRow.push("—", "—");
+    s3.push(avgRow);
     /* 组装 xlsx */
     const enc = new TextEncoder();
-    const sheetNames = ["评价汇总","全部评价","专家总览"];
+    const sheetNames = ["评价汇总","全部评价","对象×专家"];
     const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -1280,7 +1282,7 @@ $("#btnExportXlsx").onclick = ()=>{
     a.download = (state.project||"评审").replace(/[\\/:*?"<>|\s]+/g,"_")+"-全部评价.xlsx";
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-    toast("已导出全部评价 Excel（评价汇总 / 全部评价 / 专家总览 三个工作表）");
+    toast("已导出全部评价 Excel（评价汇总 / 全部评价 / 对象×专家 三个工作表）");
   }catch(err){ toast("导出失败："+err.message); }
 };
 
@@ -1417,11 +1419,11 @@ $("#btnExportReport").onclick = ()=>{
         trs += "<tr>"+tds+"</tr>";
       });
     }
-    /* 专家总览表 */
-    let eth = "<th>专家</th>"+state.objects.map(o=>"<th>"+esc(o.name)+"</th>").join("")+"<th>平均</th>", etrs = "";
-    state.experts.forEach(e=>{
-      let tds = "<td>"+esc(e.name)+"</td>", sum = 0, cnt = 0;
-      state.objects.forEach(o=>{
+    /* 被评对象×专家总览表（行＝对象，列＝专家） */
+    let eth = "<th>被评对象</th>"+state.experts.map(e=>"<th>"+esc(e.name)+"</th>").join("")+"<th>均分</th><th>对象内排名</th>", etrs = "";
+    state.objects.forEach(o=>{
+      let tds = "<td>"+esc(o.name)+"</td>", sum = 0, cnt = 0;
+      state.experts.forEach(e=>{
         if(state.mode==="grade"){ tds += "<td>"+esc(scoreCell(e.id,o.id).grade||"—")+"</td>"; }
         else{
           const v = cellScore(e,o);
@@ -1430,8 +1432,17 @@ $("#btnExportReport").onclick = ()=>{
         }
       });
       tds += "<td><b>"+(state.mode==="grade"||!cnt?"—":fmt(sum/cnt))+"</b></td>";
+      let rankOf;
+      if(state.mode==="grade"){ rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:state.grades.indexOf(scoreCell(e.id,o.id).grade)})), true); }
+      else{ rankOf = rankListOf(state.experts.map(e=>({id:e.id, v:cellScore(e,o)})), false); }
+      tds += "<td>"+state.experts.map(e=>rankOf[e.id]||"—").join(" / ")+"</td>";
       etrs += "<tr>"+tds+"</tr>";
     });
+    /* 末行：专家平均 */
+    etrs += "<tr><td><b>专家平均</b></td>"+state.experts.map(e=>{
+      const vals = state.objects.map(o=>cellScore(e,o)).filter(v=>!isNaN(v));
+      return "<td>"+(state.mode==="grade"||!vals.length?"—":"<b>"+fmt(vals.reduce((a,b)=>a+b,0)/vals.length)+"</b>")+"</td>";
+    }).join("")+"<td>—</td><td>—</td></tr>";
     const today = new Date();
     const dateStr = today.getFullYear()+" 年 "+(today.getMonth()+1)+" 月 "+today.getDate()+" 日";
     const doc = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n'
@@ -1459,7 +1470,7 @@ $("#btnExportReport").onclick = ()=>{
       +'<div class="wrap">\n'
       +'<h2>评价结果可视化</h2>\n<div class="viz-grid">'+$("#vizGrid").innerHTML+'</div>\n'
       +'<h2>评价汇总（按被评对象）</h2>\n<table><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table>\n'
-      +'<h2>专家总览</h2>\n<table><thead><tr>'+eth+'</tr></thead><tbody>'+etrs+'</tbody></table>\n'
+      +'<h2>被评对象×专家</h2>\n<table><thead><tr>'+eth+'</tr></thead><tbody>'+etrs+'</tbody></table>\n'
       +'<footer>本报告由「评价汇总工具」（ZDY 制作）在本地生成，数据未经任何网络传输；结果由程序按所录数据自动生成，仅供评估工作参考，请以人工复核为准。</footer>\n'
       +'</div>\n</body>\n</html>';
     download(((state.project||"评审")+"-评价结果汇总报告").replace(/[\\/:*?"<>|\s]+/g,"_")+".html", doc, "text/html;charset=utf-8");
