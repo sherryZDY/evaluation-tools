@@ -457,24 +457,26 @@ function renderObjects(){
 $("#btnImportCrit").onclick = ()=>{
   const txt = $("#critText").value;
   if(!txt.trim()){ toast("请先粘贴指标文本"); return; }
-  const {critLines} = splitCritScore(txt);
-  const r = parseCritLines(critLines);
+  const parts = splitCritScore(txt);
+  const r = parseCritLines(parts.critLines);
   $("#critText").value = "";
   save(); renderAll();
-  showMsg("#matrixMsg", (r.bad||r.dup)?"warn":"ok",
-    "已导入 "+r.added+" 条指标"+(r.dup?"，跳过重复 "+r.dup+" 条":"")+(r.bad?"，格式错误 "+r.bad+" 条":""));
+  const extra = parts.scoreLines.length ? "（文本含得分数据，请改在右侧「导入专家评价」框粘贴）" : "";
+  showMsg("#matrixMsg", (r.bad||r.dup||parts.scoreLines.length)?"warn":"ok",
+    "已导入 "+r.added+" 条指标"+(r.dup?"，跳过重复 "+r.dup+" 条":"")+(r.bad?"，格式错误 "+r.bad+" 条":"")+extra);
 };
 function splitCritScore(txt){
+  const lines = txt.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const crit = [], score = [];
-  let mode = null;
-  txt.split(/\r?\n/).forEach(line=>{
-    line = line.trim();
-    if(!line) return;
-    if(/^【\s*指标\s*】$/.test(line)){ mode = "c"; return; }
-    if(/^【\s*得分\s*】$/.test(line)){ mode = "s"; return; }
+  let mode = null, sawMarker = false;
+  lines.forEach(line=>{
+    if(/^【\s*指标\s*】$/.test(line)){ mode = "c"; sawMarker = true; return; }
+    if(/^【\s*得分\s*】$/.test(line)){ mode = "s"; sawMarker = true; return; }
     if(mode === "c") crit.push(line);
     else if(mode === "s") score.push(line);
   });
+  /* 没有任何【】标记时，按纯文本每行一条指标处理 */
+  if(!sawMarker) return { critLines: lines, scoreLines: [] };
   return { critLines: crit, scoreLines: score };
 }
 function parseCritLines(lines){
