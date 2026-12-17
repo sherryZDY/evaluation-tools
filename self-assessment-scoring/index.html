@@ -229,6 +229,16 @@
       <div class="rules-box" id="gradeRulesBox"></div>
       <p class="hint">等第名称和比例要求由工作人员确定；此处已由工作人员按项目设置好，无需修改。</p>
     </div>
+
+    <fieldset id="sendBox">
+      <legend>会场直传（可选）</legend>
+      <input type="text" id="sendTo" placeholder="工作人员提供的接收地址，如 http://192.168.1.100:8899" style="width:100%;min-width:0">
+      <p class="hint" style="margin:6px 0 8px">评审结束后点下方按钮，评价结果将经会场局域网直接发到工作人员电脑，无需 U 盘拷贝。地址由工作人员事先告知，只需填写一次。</p>
+      <div class="row">
+        <button class="primary" id="btnSend" style="flex:1">发送到工作人员电脑</button>
+      </div>
+      <div id="sendMsg" class="msg"></div>
+    </fieldset>
   </section>
 
   <!-- 右栏：逐对象评价 -->
@@ -260,6 +270,7 @@
       <p><b>第二步 · 核对名单。</b>把工作人员提供的被评名单粘贴到左侧（每行一个）；如需区分单位和名称，一行内用 Tab 分隔：单位⇥名称。</p>
       <p><b>第三步 · 评价。</b>右侧逐个对象填写：<b>细分指标模式</b>对每个指标填得分，评价得分自动算出；<b>评分模式</b>填一个分数；<b>等第模式</b>在下拉框选等第，左侧可设等第比例控制（单个等第或组合的上限%，超限会标红提示）。已完成的对象会标记「已录」。</p>
       <p><b>第四步 · 导出交回。</b>全部完成后点顶栏「导出给评价汇总工具」，浏览器会下载一个 txt 文件（并尝试复制到剪贴板），把这个文件发回给工作人员即可。如需打印签字存档，点「导出个人评价表 Excel」，会生成一张正式评价表：表头为评审项目名称和「专家个人评价表」，表内有序号、被评对象单位、被评对象名称、评价结果（及勾选的排序、是否推荐列），表尾留专家签名和日期栏，打印后手填即可。</p>
+      <p><b>会场直传（可选）。</b>若工作人员开启了局域网接收（会场同一 WiFi 下），在左侧「会场直传」填好工作人员告知的地址，评审完点「发送到工作人员电脑」即可，无需 U 盘或传文件；发送失败时仍可用第四步的导出方式交回。</p>
       <p><b>数据安全。</b>本工具不联网，评价数据只存在当前浏览器本地；导出的 txt 请通过单位认可的渠道传回，勿上传到公开网盘。</p>
     </div>
     <div class="row"><button class="primary" id="helpClose">知道了</button></div>
@@ -272,8 +283,8 @@
    一位专家对本组多个被评对象评价；三种方式：
    细分指标打分 / 评分 / 等第制（等第可设比例控制）
    均可附加「排序」「是否推荐」列
-   导出给 04 号评价汇总工具
-   数据仅存放于 localStorage，无任何网络请求
+   导出给 04 号评价汇总工具；可选会场局域网直传
+   数据仅存放于 localStorage，除用户点击「发送」外无任何网络请求
    ========================================================= */
 const LS_KEY = "expert_scoring_tool_data_v1";
 const MODE_LABEL = {detail:"细分指标打分", overall:"评分", grade:"等第制"};
@@ -310,6 +321,7 @@ function loadState(){
       if(s && Array.isArray(s.objects)){
         if(typeof s.optRank !== "boolean") s.optRank = false;
         if(typeof s.optRec !== "boolean") s.optRec = true;
+        if(typeof s.sendTo !== "string") s.sendTo = "";
         if(!Array.isArray(s.gradeRules)) s.gradeRules = [];
         s.gradeRules = s.gradeRules.filter(r=>r && Array.isArray(r.set) && r.set.length && isFinite(+r.cap))
                                    .map(r=>({set:r.set.map(String), cap:+r.cap}));
@@ -326,7 +338,7 @@ function loadState(){
     }
   }catch(e){}
   return {
-    project:"", mode:"detail", expertName:"", optRank:false, optRec:true,
+    project:"", mode:"detail", expertName:"", optRank:false, optRec:true, sendTo:"",
     grades:["优秀","良好","合格","不合格"], gradeRules:[],
     criteria:[], objects:[], recs:{}
   };
@@ -358,6 +370,7 @@ function objDone(o){
 $("#projName").oninput = e=>{ state.project = e.target.value; save(); };
 $("#modeSel").onchange = e=>{ state.mode = e.target.value; save(); renderAll(); };
 $("#expertName").oninput = e=>{ state.expertName = e.target.value; save(); };
+$("#sendTo").oninput = e=>{ state.sendTo = e.target.value; save(); };
 $("#optRank").onchange = e=>{ state.optRank = e.target.checked; save(); renderScores(); };
 $("#optRec").onchange = e=>{ state.optRec = e.target.checked; save(); renderScores(); };
 $("#gradesInput").onchange = e=>{
@@ -671,10 +684,7 @@ $("#btnExample").onclick = ()=>{
 };
 
 /* ---------- 导出给汇总工具 ---------- */
-$("#btnExport").onclick = ()=>{
-  if(!state.expertName.trim()){ toast("请先填写专家姓名（左栏）"); return; }
-  if(!state.objects.length){ toast("请先添加被评对象"); return; }
-  if(state.mode === "detail" && !state.criteria.length){ toast("细分指标模式：请先设置指标"); return; }
+function buildExportTxt(){
   const L = [];
   L.push("【专家评价工具·导出】");
   L.push("【评分方式】"+MODE_LABEL[state.mode]);
@@ -702,14 +712,57 @@ $("#btnExport").onclick = ()=>{
   });
   const txt = L.join("\n");
   const fname = (state.project||"评价项目")+"_专家评价_"+state.expertName.trim()+".txt";
-  download(fname.replace(/[\\/:*?"<>|\s]+/g,"_"), txt);
+  return {txt: txt, fname: fname};
+}
+function checkBeforeSend(){
+  if(!state.expertName.trim()){ toast("请先填写专家姓名（左栏）"); return false; }
+  if(!state.objects.length){ toast("请先添加被评对象"); return false; }
+  if(state.mode === "detail" && !state.criteria.length){ toast("细分指标模式：请先设置指标"); return false; }
+  return true;
+}
+$("#btnExport").onclick = ()=>{
+  if(!checkBeforeSend()) return;
+  const r = buildExportTxt();
+  download(r.fname.replace(/[\\/:*?"<>|\s]+/g,"_"), r.txt);
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(
+    navigator.clipboard.writeText(r.txt).then(
       ()=>toast("已导出并复制到剪贴板，请发回给工作人员"),
       ()=>toast("已导出文件，请把 txt 发回给工作人员")
     );
   }else{
     toast("已导出文件，请把 txt 发回给工作人员");
+  }
+};
+
+/* ---------- 会场直传：经局域网发送到工作人员电脑 ---------- */
+function showSendMsg(cls, text){
+  const m = $("#sendMsg");
+  m.className = "msg" + (cls ? " " + cls : "");
+  m.style.display = "block";
+  m.textContent = text;
+}
+$("#btnSend").onclick = async ()=>{
+  if(!checkBeforeSend()) return;
+  const addr = (state.sendTo||"").trim().replace(/\/+$/,"");
+  if(!addr){
+    showSendMsg("warn","请先在上面的输入框填写工作人员提供的接收地址（如 http://192.168.1.100:8899）。");
+    $("#sendTo").focus();
+    return;
+  }
+  const r = buildExportTxt();
+  showSendMsg("", "正在发送……");
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 8000);
+  try{
+    const resp = await fetch(addr + "/receive?fn=" + encodeURIComponent(r.fname), {method:"POST", body:r.txt, signal:ctrl.signal});
+    clearTimeout(timer);
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json().catch(()=>({}));
+    showSendMsg("ok", "√ 已发送到工作人员电脑" + (data.saved ? ("（" + data.saved + "）") : "") + "。如需留底，也可再点顶栏「导出给评价汇总工具」保存 txt。");
+    toast("已发送");
+  }catch(err){
+    clearTimeout(timer);
+    showSendMsg("warn", "发送失败：" + (err.name === "AbortError" ? "连接超时" : err.message) + "。请确认 ① 本电脑已连接会场 WiFi/局域网；② 地址填写正确；③ 工作人员的接收程序已启动。仍不行时，请改用顶栏「导出给评价汇总工具」把 txt 交给工作人员。");
   }
 };
 
@@ -933,6 +986,7 @@ $("#fileRestore").onchange = e=>{
       if(!state.recs) state.recs = {};
       if(typeof state.optRank !== "boolean") state.optRank = false;
       if(typeof state.optRec !== "boolean") state.optRec = true;
+      if(typeof state.sendTo !== "string") state.sendTo = "";
       if(!Array.isArray(state.gradeRules)) state.gradeRules = [];
       state.objects.forEach(oo=>{ if(oo.unit == null) oo.unit = ""; });
       Object.values(state.recs).forEach(r=>{
@@ -973,6 +1027,12 @@ function renderAll(){
   $("#optRec").checked = state.optRec !== false;
   $("#gradesInput").value = (state.grades||[]).join("\n");
   $("#gradeRulesInput").value = (state.gradeRules||[]).map(r=>r.set.join("＋")+"\t"+r.cap).join("\n");
+  $("#sendTo").value = state.sendTo || "";
+  /* 若本页由会场接收程序提供（地址栏为 http://IP:端口/tool/…），自动填入接收地址 */
+  if(!state.sendTo && location.pathname.indexOf("/tool") === 0 && /^https?:$/.test(location.protocol)){
+    state.sendTo = location.origin;
+    $("#sendTo").value = location.origin;
+  }
   $("#critBox").style.display = state.mode === "detail" ? "" : "none";
   $("#gradeBox").style.display = state.mode === "grade" ? "" : "none";
   if(state.mode === "detail" && !expanded.size && state.objects.length) state.objects.forEach(o=>expanded.add(o.id));
