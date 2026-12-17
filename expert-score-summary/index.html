@@ -248,7 +248,7 @@
 
   <!-- 右栏：评分矩阵 -->
   <section class="col-right">
-    <h2><span class="num">4</span>评价矩阵（行＝专家，列＝被评对象）</h2>
+    <h2><span class="num">4</span>评价矩阵（行＝被评对象，列＝专家）</h2>
     <div class="row">
       <input type="text" id="newExpertName" placeholder="专家姓名" style="flex:1;min-width:140px">
       <button class="primary" id="btnAddExpert">添加专家</button>
@@ -593,7 +593,7 @@ $("#btnClearExperts").onclick = ()=>{
 function cellHtml(e, o){
   const sc = scoreCell(e.id, o.id);
   if(state.mode === "grade"){
-    const opts = '<option value="">—</option>' + state.grades.map(g=>'<option value="'+esc(g)+'"'+(sc.grade===g?" selected":"")+'>'+esc(g)+'</option>').join("");
+    const opts = '<option value="">—</option>' + state.grades.map(g=>'<option value="'+esc(g)+'"'+(sc.grade===g?" selected":"")+'>'+esc(g)+"</option>").join("");
     return '<select class="cell-grade" data-eid="'+e.id+'" data-oid="'+o.id+'" data-f="grade">'+opts+'</select>';
   }
   if(state.mode === "detail"){
@@ -613,23 +613,26 @@ function renderMatrix(){
   $("#stExperts").textContent = state.experts.length;
   $("#expCountInline").textContent = state.experts.length;
   if(!state.experts.length){
-    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">先「添加专家」，再在被评对象列下逐格打分。</td></tr>';
+    t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">先「添加专家」，再逐行逐格打分（每行一个被评对象）。</td></tr>';
     return;
   }
   if(!state.objects.length){
     t.innerHTML = '<tr><td class="empty-tip" style="text-align:center;padding:22px 0">请先在左侧添加被评对象。</td></tr>';
     return;
   }
-  let h = "<thead><tr><th style=\"min-width:96px\">专家＼对象</th>";
-  state.objects.forEach(o=>h += "<th>"+esc(o.name)+"</th>");
-  h += "<th style=\"width:56px\">操作</th></tr></thead><tbody>";
+  /* 行＝被评对象，列＝专家；专家列头带删除按钮，行尾操作列删除该对象 */
+  let h = "<thead><tr><th style=\"min-width:110px\">对象＼专家</th>";
   state.experts.forEach(e=>{
-    h += "<tr><td style=\"font-weight:600;white-space:nowrap\">"+esc(e.name)+"</td>";
-    state.objects.forEach(o=>{
+    h += "<th>"+esc(e.name)+"<button class=\"small danger-ghost\" data-deleid=\""+e.id+"\" title=\"删除该专家及其全部评价\" style=\"margin-left:5px;padding:0 6px;line-height:1.4\">×</button></th>";
+  });
+  h += "</tr></thead><tbody>";
+  state.objects.forEach(o=>{
+    h += "<tr><td style=\"font-weight:600;white-space:nowrap\">"+esc(o.name)+"</td>";
+    state.experts.forEach(e=>{
       const dev = isCellDev(e, o);
       h += "<td"+(dev?" class=\"dev\"":"")+">"+cellHtml(e,o)+"</td>";
     });
-    h += "<td><button class=\"small danger-ghost\" data-deleid=\""+e.id+"\">删</button></td></tr>";
+    h += "<td style=\"width:44px;border-left:1px solid var(--line)\"><button class=\"small danger-ghost\" data-deloid=\""+o.id+"\" title=\"删除该被评对象及其全部评价\">删</button></td></tr>";
   });
   h += "</tbody>";
   t.innerHTML = h;
@@ -651,11 +654,21 @@ $("#matrixTable").addEventListener("change", e=>{
 });
 $("#matrixTable").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
-  const ex = state.experts.find(x=>x.id===b.dataset.deleid); if(!ex) return;
-  if(!confirm("删除专家「"+ex.name+"」及其全部评价？")) return;
-  state.experts = state.experts.filter(x=>x.id!==ex.id);
-  Object.keys(state.scores).forEach(k=>{ if(k.startsWith(ex.id+"|")) delete state.scores[k]; });
-  save(); renderAll();
+  if(b.dataset.deleid){
+    const ex = state.experts.find(x=>x.id===b.dataset.deleid); if(!ex) return;
+    if(!confirm("删除专家「"+ex.name+"」及其全部评价？")) return;
+    state.experts = state.experts.filter(x=>x.id!==ex.id);
+    Object.keys(state.scores).forEach(k=>{ if(k.startsWith(ex.id+"|")) delete state.scores[k]; });
+    save(); renderAll();
+    return;
+  }
+  if(b.dataset.deloid){
+    const ob = state.objects.find(x=>x.id===b.dataset.deloid); if(!ob) return;
+    if(!confirm("删除被评对象「"+ob.name+"」？其全部评价也会删除。")) return;
+    state.objects = state.objects.filter(x=>x.id!==ob.id);
+    Object.keys(state.scores).forEach(k=>{ if(k.endsWith("|"+ob.id)) delete state.scores[k]; });
+    save(); renderAll();
+  }
 });
 
 /* ---------- 导入专家评价 ---------- */
@@ -1054,7 +1067,7 @@ $("#btnExportCsv").onclick = ()=>{
       });
     });
   }
-  download((state.project||"评审")+"-评价汇总.csv", "\ufeff"+lines.join("\n"), "text/csv;charset=utf-8");
+  download((state.project||"评审")+"-评价汇总.csv", "﻿"+lines.join("\n"), "text/csv;charset=utf-8");
   toast("已导出评价汇总 CSV");
 };
 
