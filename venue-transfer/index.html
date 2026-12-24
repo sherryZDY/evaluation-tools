@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会场直传 · 评估工具箱</title>
+<style>
+  :root{
+    --bg:#EEF0F2; --ink:#121317; --ink-soft:#4a4e54; --ink-mute:#737A80;
+    --accent:#005d71; --accent-deep:#04444f; --accent-hl:#d5efef;
+    --paper:#ffffff; --line:#d4d8db;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:14px; line-height:1.7;
+  }
+  header{background:var(--accent); color:#fff; padding:34px 20px 30px}
+  .wrap{max-width:860px;margin:0 auto}
+  header h1{font-size:22px;font-weight:700;letter-spacing:.04em}
+  header p{margin-top:6px;font-size:13px;color:#cfe8ea}
+  .lan-badge{
+    display:inline-flex;align-items:center;gap:6px;margin-top:12px;
+    font-size:12px;color:#eaf6f7;border:1px solid rgba(255,255,255,.45);
+    border-radius:999px;padding:3px 12px;
+  }
+  .lan-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fe0c3}
+
+  main{padding:26px 20px 40px}
+  h2{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--ink-mute);margin:26px 0 12px}
+  h2:first-child{margin-top:0}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:8px;
+    padding:18px 20px;margin-bottom:12px;
+  }
+  .card h3{font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{font-size:11px;font-weight:400;color:var(--accent);background:var(--accent-hl);border-radius:10px;padding:1px 10px}
+  .card p{font-size:13px;color:var(--ink-soft);margin:4px 0}
+  .card p b{color:var(--ink)}
+
+  ol.steps{margin:8px 0 2px;padding-left:20px;font-size:13px;color:var(--ink-soft)}
+  ol.steps li{margin:5px 0}
+  ol.steps b{color:var(--ink)}
+  code{
+    font-family:Consolas,Menlo,monospace;font-size:12px;
+    background:#f2f4f5;border:1px solid var(--line);border-radius:4px;padding:1px 6px;
+    word-break:break-all;
+  }
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+
+  .note{
+    background:#f4f7f5;border:1px solid #cfe0d6;border-radius:8px;
+    padding:14px 18px;font-size:12.5px;color:#37503f;line-height:1.8;
+  }
+  .note b{color:#2e6b3f}
+
+  footer{
+    max-width:860px;margin:0 auto;padding:0 20px 34px;
+    font-size:12px;color:var(--ink-mute);line-height:1.8;
+  }
+  footer b{color:var(--ink-soft)}
+  .back{display:inline-block;margin:0 0 18px;font-size:12.5px;color:var(--accent);text-decoration:none}
+  .back:hover{text-decoration:underline}
+
+  .zdy-mark{
+    position:fixed;right:12px;bottom:12px;z-index:60;
+    width:34px;height:34px;border-radius:8px;
+    background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    opacity:.82;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:default;
+  }
+  .zdy-mark:hover{opacity:1}
+  .zdy-tip{
+    position:absolute;right:40px;bottom:4px;width:max-content;max-width:240px;
+    background:var(--ink);color:#fff;font-size:11px;font-weight:400;
+    padding:6px 10px;border-radius:4px;line-height:1.6;text-align:left;
+    display:none;
+  }
+  .zdy-mark:hover .zdy-tip{display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>会场直传</h1>
+    <p>评估现场 · 局域网内直达，免优盘、免微信传文件</p>
+    <span class="lan-badge">不连互联网 · 文件仅在场内局域网传输 · 自动留档</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <a class="back" href="../">← 返回工具箱首页</a>
+
+    <h2>它能做什么</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>资料直传 <span class="tag">学校 → 答辩会场</span></h3>
+        <p>学校带来的汇报 PPT、视频等材料，签到时用手机或电脑浏览器<b>经会场 WiFi 直接传到工作人员电脑</b>，工作人员在答辩会场打开「文件箱」即可下载播放——取代“拷优盘 → 送会场”的来回跑腿。</p>
+      </div>
+      <div class="card">
+        <h3>结果直传 <span class="tag">专家 → 工作人员</span></h3>
+        <p>专家用 03 号「专家评价工具」评完，点一个按钮把评价结果<b>直接发到工作人员电脑</b>，收件箱自动汇总、一键复制进 04 号「评价汇总工具」——不用 U 盘收 txt、不用微信逐个催。</p>
+      </div>
+    </div>
+
+    <h2>现场怎么用（以资料直传为例）</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>工作人员</b>：会场电脑上双击「启动接收（双击运行）.bat」，黑窗口会打印三个入口地址。</li>
+        <li><b>学校/答辩人</b>：连会场 WiFi，浏览器打开 <code>http://工作人员电脑IP:8899/send/</code>，选中 PPT 等文件点「开始传输」，显示「√ 已送达」即可离开；手机、电脑均可，可多选。</li>
+        <li><b>答辩会场</b>：会场电脑打开 <code>http://工作人员电脑IP:8899/files</code>，收到的材料按时间排列，点文件名下载播放，页面每 20 秒自动刷新。</li>
+      </ol>
+      <p style="margin-top:10px">专家结果直传同理：专家打开 <code>/tool/</code> 入口评价后直传，工作人员在 <code>/inbox</code> 收件箱收取汇总。</p>
+    </div>
+
+    <h2>使用条件</h2>
+    <div class="card">
+      <p>· 全场使用<b>同一会场 WiFi</b>（专家、学校、工作人员电脑在同一局域网内）；</p>
+      <p>· <b>仅工作人员这一台电脑</b>需要装有 Python 3（用系统自带能力即可，无需安装任何第三方库）；</p>
+      <p>· 支持 PPT / PPTX / PDF / Word / Excel / 视频 / 图片 / 压缩包；同名文件自动加序号，不会覆盖；</p>
+      <p>· 全程<b>不连接互联网</b>，传输关闭内网即中断；收到的材料与评价结果保存在工作人员电脑本地文件夹，可留档。</p>
+    </div>
+
+    <h2>获取与帮助</h2>
+    <div class="card">
+      <p>本工具随<b>评估工具箱压缩包</b>分发，位于压缩包内「会场传输」文件夹（含启动脚本、发送页面与工作人员使用说明）。</p>
+      <p>会场布置建议：工作人员提前 1 分钟启动并自测 <code>http://127.0.0.1:8899/files</code>，把三个入口地址投影或写在白板上即可。</p>
+    </div>
+
+    <div class="note">
+      <b>数据安全说明：</b>「会场直传」不走互联网、不经过任何第三方服务器；发送页面只在<b>学校/专家主动点传输</b>时发起局域网请求，且目标地址由工作人员预设；全部材料与评价结果仅落在工作人员电脑的本地文件夹中，关闭接收程序即停止一切传输。
+    </div>
+  </div>
+</main>
+
+<footer>
+  <b>说明：</b>所有工具均为纯本地页面，不连接任何服务器；录入的数据仅保存在当前浏览器的本地存储中，清除站点数据即删除。<br>
+  <b>版权与免责：</b>本工具箱由 ZDY 制作并免费分享，仅供教育评估工作参考；工具结果由程序按所录数据自动生成，不构成正式结论，请以人工复核及正式评审程序为准。
+</footer>
+
+<div class="zdy-mark">ZDY<span class="zdy-tip">评估工具箱 · ZDY 制作 · 免费分享，仅供参考</span></div>
+</body>
+</html>
