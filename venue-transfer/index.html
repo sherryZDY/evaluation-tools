@@ -170,17 +170,26 @@
 <script src="img/14.js"></script>
 <script src="img/15.js"></script>
 <script src="img/16.js"></script>
+<script src="img/17.js"></script>
+<script src="img/18.js"></script>
+<script src="img/19.js"></script>
+<script src="img/20.js"></script>
+<script src="img/21.js"></script>
+<script src="img/22.js"></script>
+<script src="img/23.js"></script>
+<script src="img/24.js"></script>
+<script src="img/25.js"></script>
 <script>
 /* 图片数据分片位于本页同目录 img/ 下（每片三份副本，运行时逐字符表决并校验），加载后还原 */
-const VT_CRC=[2203132667, 209031737, 1519122392, 588660348, 128899734, 3485472439, 575907165, 1502683104, 4168022960, 3056073402, 2074721372, 4158095615, 942497160, 4027385413, 568174507, 1575944277, 632207472];
+const VT_CRC=[1582067927,4235036192,2838883628,1932900245,1170764495,529959783,525398827,1581041223,1112138616,2769092786,1556098439,3449779841,27294190,2089689821,4112056286,3583542024,1177818926,3056895636,3268393804,787420625,4157162762,1401072945,3044898430,1834220575,2569819072,3766328710];
 function crc32str(s){let c=0xFFFFFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i);for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;}return (c^0xFFFFFFFF)>>>0;}
 window.__vtStatus=[];
 (function(){
-  if(typeof VT0==='undefined'||VT0.length!==17||typeof VT1==='undefined'||VT1.length!==17||typeof VT2==='undefined'||VT2.length!==17){
+  if(typeof VT0==='undefined'||VT0.length!==26||typeof VT1==='undefined'||VT1.length!==26||typeof VT2==='undefined'||VT2.length!==26){
     document.getElementById('vtMobile').alt='（图片数据缺失，请重新获取本页）';window.__vtStatus=['missing'];return;
   }
   const out=[];
-  for(let k=0;k<17;k++){
+  for(let k=0;k<26;k++){
     const a=VT0[k]||'',b=VT1[k]||'',c=VT2[k]||'';
     let s='';
     for(let i=0;i<a.length;i++)s+=(a[i]===b[i])?a[i]:((b[i]===c[i])?b[i]:a[i]);
@@ -188,9 +197,18 @@ window.__vtStatus=[];
     out.push(s);
   }
   if(window.__vtStatus.length){document.getElementById('vtMobile').alt='（图片数据不完整，请重新获取本页）';return;}
-  const parts=out.join('').split('|');
-  document.getElementById('vtMobile').src='data:image/webp;base64,'+parts[0];
-  document.getElementById('vtInbox').src='data:image/webp;base64,'+parts[1];
+  const hex=out.join('');
+  const bytes=new Uint8Array(hex.length/2);
+  for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.substr(i*2,2),16);
+  /* 分片内容 = 「手机端实录 13796 字节」+ 1 字节间隔 +「收件箱实录 11014 字节」，图片二进制中可能含 0x7c，故按固化长度切分 */
+  const MOBILE_LEN=13796, TOTAL_LEN=24811;
+  const b64=function(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);};
+  if(bytes.length===TOTAL_LEN){
+    document.getElementById('vtMobile').src='data:image/webp;base64,'+b64(bytes.slice(0,MOBILE_LEN));
+    document.getElementById('vtInbox').src='data:image/webp;base64,'+b64(bytes.slice(MOBILE_LEN+1));
+  }else{
+    document.getElementById('vtMobile').alt='（图片数据长度异常，请重新获取本页）';window.__vtStatus=['length mismatch'];
+  }
 })();
 </script>
 </body>
