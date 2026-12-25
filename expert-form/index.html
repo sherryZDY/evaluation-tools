@@ -322,7 +322,7 @@ function formatSerial(serial, fmt){
     if(ch==='h'){out+=String(h);i++;prevTime=true;continue;}
     if(low.startsWith('ss',i)){out+=String(se).padStart(2,'0');i+=2;continue;}
     if(ch==='s'){out+=String(se);i++;continue;}
-    if(/[a-zA-Z一-鿿]/.test(ch))throw new Error('fmt char '+ch);
+    if(/[a-zA-Z\u4e00-\u9fff]/.test(ch))throw new Error('fmt char '+ch);
     out+=ch;i++;
   }
   return out;
