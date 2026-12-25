@@ -59,6 +59,14 @@
   }
   .staffline b{color:#2e6b3f}
 
+  figure.shot{margin:16px 0 2px}
+  figure.shot img{
+    width:100%;border:1px solid var(--line);border-radius:8px;display:block;
+    box-shadow:0 2px 10px rgba(18,19,23,.06);
+  }
+  figure.shot.w260{max-width:264px;margin-left:auto;margin-right:auto}
+  figure.shot figcaption{margin-top:7px;font-size:12px;color:var(--ink-mute);text-align:center}
+
   .foot-note{
     margin-top:18px;background:var(--paper);border:1px solid var(--line);border-radius:10px;
     padding:16px 22px;font-size:13px;color:var(--ink-soft);line-height:1.9;
@@ -114,6 +122,10 @@
         <div class="step"><span class="num">2</span><p>用手机或电脑浏览器，打开工作人员告知的<b>「资料直传」</b>地址。</p></div>
         <div class="step"><span class="num">3</span><p>选中要传的材料，点<b>「开始传输」</b>，看到 <span class="ok">√ 已送达</span> 就可以离开了。</p></div>
         <div class="staffline"><b>工作人员：</b>在会场电脑打开<b>「文件箱」</b>页面，点文件名即可下载播放，新传来的材料会自动出现。</div>
+        <figure class="shot w260">
+          <img id="vtMobile" alt="资料直传手机端实录">
+          <figcaption>学校 / 答辩人手机上看到的传送页（实录），√ 已送达即可离开</figcaption>
+        </figure>
       </div>
 
       <div class="card">
@@ -122,6 +134,10 @@
         <div class="step"><span class="num">1</span><p>打开工作人员告知的<b>「专家评价工具」</b>地址，照常评价。</p></div>
         <div class="step"><span class="num">2</span><p>评价完成，点<b>「发送到工作人员电脑」</b>，看到 <span class="ok">√ 已发送</span> 即完成。</p></div>
         <div class="staffline"><b>工作人员：</b>结果自动汇总到<b>「收件箱」</b>页面，收齐后一键复制，粘贴进「评价汇总工具」即可。</div>
+        <figure class="shot">
+          <img id="vtInbox" alt="评价结果收件箱实录">
+          <figcaption>工作人员「收件箱」实时收到各位专家的评价结果（实录）</figcaption>
+        </figure>
       </div>
     </div>
 
@@ -137,5 +153,45 @@
 </footer>
 
 <div class="zdy-mark">ZDY<span class="zdy-tip">评估工具箱 · ZDY 制作 · 免费分享，仅供参考</span></div>
+<script src="img/00.js"></script>
+<script src="img/01.js"></script>
+<script src="img/02.js"></script>
+<script src="img/03.js"></script>
+<script src="img/04.js"></script>
+<script src="img/05.js"></script>
+<script src="img/06.js"></script>
+<script src="img/07.js"></script>
+<script src="img/08.js"></script>
+<script src="img/09.js"></script>
+<script src="img/10.js"></script>
+<script src="img/11.js"></script>
+<script src="img/12.js"></script>
+<script src="img/13.js"></script>
+<script src="img/14.js"></script>
+<script src="img/15.js"></script>
+<script src="img/16.js"></script>
+<script>
+/* 图片数据分片位于本页同目录 img/ 下（每片三份副本，运行时逐字符表决并校验），加载后还原 */
+const VT_CRC=[2203132667, 209031737, 1519122392, 588660348, 128899734, 3485472439, 575907165, 1502683104, 4168022960, 3056073402, 2074721372, 4158095615, 942497160, 4027385413, 568174507, 1575944277, 632207472];
+function crc32str(s){let c=0xFFFFFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i);for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;}return (c^0xFFFFFFFF)>>>0;}
+window.__vtStatus=[];
+(function(){
+  if(typeof VT0==='undefined'||VT0.length!==17||typeof VT1==='undefined'||VT1.length!==17||typeof VT2==='undefined'||VT2.length!==17){
+    document.getElementById('vtMobile').alt='（图片数据缺失，请重新获取本页）';window.__vtStatus=['missing'];return;
+  }
+  const out=[];
+  for(let k=0;k<17;k++){
+    const a=VT0[k]||'',b=VT1[k]||'',c=VT2[k]||'';
+    let s='';
+    for(let i=0;i<a.length;i++)s+=(a[i]===b[i])?a[i]:((b[i]===c[i])?b[i]:a[i]);
+    if(s.length!==a.length||crc32str(s)!==VT_CRC[k]){window.__vtStatus.push('chunk '+k+' corrupt');}
+    out.push(s);
+  }
+  if(window.__vtStatus.length){document.getElementById('vtMobile').alt='（图片数据不完整，请重新获取本页）';return;}
+  const parts=out.join('').split('|');
+  document.getElementById('vtMobile').src='data:image/webp;base64,'+parts[0];
+  document.getElementById('vtInbox').src='data:image/webp;base64,'+parts[1];
+})();
+</script>
 </body>
 </html>
