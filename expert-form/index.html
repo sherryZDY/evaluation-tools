@@ -1,1 +1,661 @@
-PLACEHOLDER_WILL_BE_FILLED
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专家推荐信息表自动填写工具</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei","微软雅黑",sans-serif;
+    min-height:100vh;
+    background:#EEF0F2;
+    display:flex; align-items:center; justify-content:center;
+    padding:32px 16px;
+  }
+  .card {
+    background:#fff; width:100%; max-width:620px;
+    border-radius:16px; box-shadow:0 12px 32px rgba(4,68,79,.12);
+    overflow:hidden; border:1px solid #d4d8db;
+  }
+  .head {
+    padding:30px 36px 24px;
+    background: linear-gradient(120deg,#d5efef,#eef7f7);
+    border-bottom:1px solid #d4d8db;
+  }
+  .head h1 { font-size:21px; color:#04444f; letter-spacing:.5px; }
+  .head p  { font-size:13px; color:#4a4e54; margin-top:6px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:6px;
+    margin-top:12px; padding:5px 12px; border-radius:999px;
+    background:#eaf6f2; color:#0e6b57; font-size:12.5px; font-weight:600;
+    border:1px solid #bfe3d6;
+  }
+  .body { padding:28px 36px 34px; }
+  .steps { display:flex; gap:8px; margin-bottom:22px; }
+  .step {
+    flex:1; text-align:center; font-size:12.5px; color:#9aa1a8; padding-top:26px; position:relative;
+  }
+  .step::before {
+    content:attr(data-n); position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:22px; height:22px; line-height:22px; border-radius:50%;
+    background:#d4d8db; color:#4a4e54; font-size:12px; font-weight:700;
+  }
+  .step.on { color:#005d71; font-weight:600; }
+  .step.on::before { background:#005d71; color:#fff; }
+  .drop {
+    border:2px dashed #a8c8cd; border-radius:14px; padding:34px 20px;
+    text-align:center; cursor:pointer; transition:.2s; background:#f6f9f9;
+  }
+  .drop:hover, .drop.over { border-color:#005d71; background:#d5efef; }
+  .drop .icon { font-size:38px; }
+  .drop .t1 { font-size:15px; color:#121317; margin-top:10px; font-weight:600; }
+  .drop .t2 { font-size:12.5px; color:#7b828a; margin-top:5px; }
+  .fileinfo {
+    display:none; margin-top:16px; padding:14px 16px; border-radius:12px;
+    background:#eaf4f5; border:1px solid #bfe0e2; font-size:13.5px; color:#04444f;
+  }
+  .fileinfo b { color:#005d71; }
+  .names { margin-top:8px; font-size:12.5px; color:#4a4e54; line-height:1.9; max-height:110px; overflow:auto; }
+  .btn {
+    display:block; width:100%; margin-top:20px; padding:14px;
+    border:none; border-radius:12px; font-size:16px; font-weight:700; cursor:pointer;
+    background:#005d71; color:#fff; letter-spacing:2px; transition:.2s;
+  }
+  .btn:hover:not(:disabled) { background:#04444f; transform:translateY(-1px); }
+  .btn:disabled { background:#c3c9cd; cursor:not-allowed; }
+  .btn.dl { background:#0e6b57; }
+  .btn.dl:hover { background:#0a5545; }
+  .log {
+    margin-top:16px; font-size:12.5px; color:#4a4e54; background:#f6f8f9;
+    border:1px solid #d4d8db; border-radius:10px; padding:10px 14px;
+    max-height:130px; overflow:auto; line-height:1.9; display:none; white-space:pre-wrap;
+  }
+  .ok { color:#0e6b57; } .err { color:#c0392b; }
+  .foot { text-align:center; font-size:12px; color:#8b929a; margin-top:20px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <h1>专家推荐信息表自动填写工具</h1>
+    <p>导入表单导出的 Excel，自动生成填好的 Word 推荐表（一人一份）</p>
+    <span class="badge">🔒 100% 本地运行 · 数据不出本机 · 无需安装任何软件</span>
+  </div>
+  <div class="body">
+    <div class="steps">
+      <div class="step on" data-n="1" id="st1">选择 Excel</div>
+      <div class="step" data-n="2" id="st2">自动填写</div>
+      <div class="step" data-n="3" id="st3">下载结果</div>
+    </div>
+
+    <div class="drop" id="drop">
+      <div class="icon">📄</div>
+      <div class="t1">点击选择 或 拖入 Excel 文件</div>
+      <div class="t2">支持"表单反馈导出"的 .xlsx / .xls 文件</div>
+      <input type="file" id="file" accept=".xlsx,.xls" style="display:none">
+    </div>
+
+    <div class="fileinfo" id="fileinfo"></div>
+
+    <button class="btn" id="gen" disabled>开始生成</button>
+    <button class="btn dl" id="dl" style="display:none">⬇ 下载全部推荐表（ZIP）</button>
+
+    <div class="log" id="log"></div>
+
+    <div class="foot">
+      本工具为单机离线网页；填表过程不联网，专家信息不会离开本电脑。<br>
+      内部工具 · 仅限授权使用 · 请勿擅自修改或二次分发
+    </div>
+  </div>
+</div>
+<script>
+/* Minimal RFC1951 inflate (stored + fixed + dynamic Huffman blocks). puff-style decode. */
+function inflateRaw(data) {
+  let bitPos = 0;
+  function bits(n) {
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      v |= ((data[bitPos >> 3] >> (bitPos & 7)) & 1) << i;
+      bitPos++;
+    }
+    return v;
+  }
+  function buildHuff(lengths) {
+    const max = lengths.reduce((a, b) => b > a ? b : a, 0);
+    const blCount = new Array(max + 1).fill(0);
+    for (const l of lengths) if (l) blCount[l]++;
+    let code = 0;
+    const nextCode = new Array(max + 1);
+    blCount[0] = 0;
+    for (let i = 1; i <= max; i++) { code = (code + blCount[i - 1]) << 1; nextCode[i] = code; }
+    // symbols sorted by (length, index)
+    const order = lengths.map((l, i) => [l, i]).filter(p => p[0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(p => p[1]);
+    const offs = new Array(max + 1).fill(0);
+    for (let i = 1; i <= max; i++) offs[i] = offs[i - 1] + blCount[i - 1];
+    return { blCount: blCount.map((c, i) => i ? c : 0), offs, syms: order, max };
+  }
+  function huffDecode(h) {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len <= h.max; len++) {
+      code |= bits(1);
+      const count = h.blCount[len];
+      if (code - first < count) return h.syms[index + (code - first)];
+      index += count;
+      first = (first + count) << 1;
+      code <<= 1;
+    }
+    throw new Error('inflate: bad code');
+  }
+  const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const out = [];
+  for (;;) {
+    const bfinal = bits(1), btype = bits(2);
+    if (btype === 0) {
+      bitPos = (bitPos + 7) & ~7;
+      const len = bits(16); bits(16);
+      for (let i = 0; i < len; i++) out.push(bits(8));
+    } else if (btype === 1 || btype === 2) {
+      let lit, dist;
+      if (btype === 1) {
+        const fl = [], fd = [];
+        for (let i = 0; i < 288; i++) fl.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+        for (let i = 0; i < 32; i++) fd.push(5);
+        lit = buildHuff(fl); dist = buildHuff(fd);
+      } else {
+        const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        const ord = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        const cl = new Array(19).fill(0);
+        for (let i = 0; i < hclen; i++) cl[ord[i]] = bits(3);
+        const clH = buildHuff(cl);
+        const lengths = [];
+        while (lengths.length < hlit + hdist) {
+          const sym = huffDecode(clH);
+          if (sym < 16) lengths.push(sym);
+          else if (sym === 16) { const r = 3 + bits(2); const p = lengths[lengths.length - 1]; for (let i = 0; i < r; i++) lengths.push(p); }
+          else if (sym === 17) { const r = 3 + bits(3); for (let i = 0; i < r; i++) lengths.push(0); }
+          else { const r = 11 + bits(7); for (let i = 0; i < r; i++) lengths.push(0); }
+        }
+        lit = buildHuff(lengths.slice(0, hlit));
+        dist = buildHuff(lengths.slice(hlit));
+      }
+      for (;;) {
+        const sym = huffDecode(lit);
+        if (sym === 256) break;
+        if (sym < 256) { out.push(sym); continue; }
+        const li = sym - 257;
+        const len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+        const dsym = huffDecode(dist);
+        const d = DIST_BASE[dsym] + bits(DIST_EXTRA[dsym]);
+        for (let i = 0; i < len; i++) out.push(out[out.length - d]);
+      }
+    } else throw new Error('inflate: bad btype');
+    if (bfinal) break;
+  }
+  return Uint8Array.from(out);
+}
+/* ===== base64 / crc32 / zip ===== */
+function b64ToBytes(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function u16(v){return [v&0xFF,(v>>8)&0xFF];}
+function u32(v){return [v&0xFF,(v>>8)&0xFF,(v>>16)&0xFF,(v>>>24)&0xFF];}
+function strBytes(s){return new TextEncoder().encode(s);}
+/* zipRead: parse central directory. returns entries map name -> {method, comp, uncomp, off} */
+function zipRead(b){
+  let eocd=-1;
+  for(let i=b.length-22;i>=0;i--){if(b[i]===0x50&&b[i+1]===0x4B&&b[i+2]===5&&b[i+3]===6){eocd=i;break;}}
+  if(eocd<0)throw new Error('不是有效的 zip/xlsx 文件');
+  const n=b[eocd+11]*256+b[eocd+10], cdOff=(b[eocd+16]|b[eocd+17]<<8|b[eocd+18]<<16|b[eocd+19]<<24)>>>0;
+  const out=new Map();let p=cdOff;
+  for(let i=0;i<n;i++){
+    const nl=b[p+28]|b[p+29]<<8, el=b[p+30]|b[p+31]<<8, cl=b[p+32]|b[p+33]<<8;
+    const name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+    out.set(name,{method:b[p+10]|b[p+11]<<8, comp:(b[p+20]|b[p+21]<<8|b[p+22]<<16|b[p+23]<<24)>>>0, uncomp:(b[p+24]|b[p+25]<<8|b[p+26]<<16|b[p+27]<<24)>>>0, off:(b[p+42]|b[p+43]<<8|b[p+44]<<16|b[p+45]<<24)>>>0});
+    p+=46+nl+el+cl;
+  }
+  return out;
+}
+/* zipEntryData: read (and inflate if needed) entry content */
+function zipEntryData(b,e){
+  const lh=e.off, nl=b[lh+26]|b[lh+27]<<8, el=b[lh+28]|b[lh+29]<<8;
+  const data=b.subarray(lh+30+nl+el, lh+30+nl+el+e.comp);
+  return e.method===0?data.slice():inflateRaw(data);
+}
+/* zipWrite: entries [{name, bytes}] STORED, or [{name, rawLocal}] copied verbatim. returns Uint8Array */
+function zipWrite(entries){
+  const enc=new TextEncoder();const parts=[];const central=[];
+  let offset=0;
+  for(const e of entries){
+    let nb, recCrc, compSize, uncompSize, method, chunk;
+    if(e.rawLocal){
+      const raw=e.rawLocal;
+      nb=raw.subarray(30, 30+(raw[26]|raw[27]<<8));
+      method=raw[8]|raw[9]<<8;
+      recCrc=(raw[14]|raw[15]<<8|raw[16]<<16|raw[17]<<24)>>>0;
+      compSize=(raw[18]|raw[19]<<8|raw[20]<<16|raw[21]<<24)>>>0;
+      uncompSize=(raw[22]|raw[23]<<8|raw[24]<<16|raw[25]<<24)>>>0;
+      chunk=raw;
+    }else{
+      nb=enc.encode(e.name);
+      recCrc=crc32(e.bytes);
+      compSize=uncompSize=e.bytes.length;
+      method=0;
+      const head=[0x50,0x4B,0x03,0x04, 20,0, ...u16(0x0800), ...u16(0), 0,0, 0,0, ...u32(recCrc), ...u32(compSize), ...u32(uncompSize), ...u16(nb.length), 0,0];
+      chunk=new Uint8Array(head.length+nb.length+e.bytes.length);
+      chunk.set(head,0);chunk.set(nb,head.length);chunk.set(e.bytes,head.length+nb.length);
+    }
+    parts.push(chunk);
+    central.push({name:nb, crc:recCrc, comp:compSize, uncomp:uncompSize, method, off:offset});
+    offset+=chunk.length;
+  }
+  const cdStart=offset;const cdParts=[];
+  for(const c of central){
+    const rec=[0x50,0x4B,0x01,0x02, 20,0, 20,0, ...u16(0x0800), ...u16(c.method), 0,0, 0,0, ...u32(c.crc), ...u32(c.comp), ...u32(c.uncomp), ...u16(c.name.length), 0,0, 0,0, 0,0, 0,0, ...u32(0), ...u32(c.off)];
+    cdParts.push(new Uint8Array(rec), c.name);
+    offset+=rec.length+c.name.length;
+  }
+  const cdSize=offset-cdStart;
+  const eocd=new Uint8Array([0x50,0x4B,0x05,0x06, 0,0,0,0, ...u16(central.length), ...u16(central.length), ...u32(cdSize), ...u32(cdStart), 0,0]);
+  const total=offset+eocd.length;
+  const out=new Uint8Array(total);let q=0;
+  for(const p of parts.concat(cdParts)){ out.set(p,q); q+=p.length; }
+  out.set(eocd,q);
+  return out;
+}
+
+/* ===== xlsx reader ===== */
+function colToIndex(letters){let n=0;for(const ch of letters){n=n*26+(ch.toUpperCase().charCodeAt(0)-64);}return n-1;}
+function decodeXml(s){return s.replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d)).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');}
+function parseTagAttrs(s){const o={};const re=/([\w:]+)="([^"]*)"/g;let m;while((m=re.exec(s)))o[m[1]]=m[2];return o;}
+const DATE_BUILTIN={14:'m/d/yy',15:'d-mmm-yy',16:'d-mmm',17:'mmm-yy',18:'h:mm AM/PM',19:'h:mm:ss AM/PM',20:'h:mm',21:'h:mm:ss',22:'m/d/yy h:mm',27:'yyyy"年"m"月"d"日"',28:'yyyy"年"m"月"',29:'m"月"d"日"',30:'m"月"d"日"',31:'yyyy"年"m"月"d"日"',32:'h"时"mm"分"',33:'h"时"mm"分"ss"秒"',34:'yyyy"年"m"月"',35:'yyyy"年"m"月"',36:'yyyy"年"m"月"d"日"',45:'mm:ss',46:'[h]:mm:ss',47:'mm:ss.0',50:'yyyy"年"m"月"',51:'m"月"d"日"',52:'yyyy"年"m"月"',53:'yyyy"年"m"月"d"日"',54:'yyyy"年"m"月"',55:'yyyy"年"m"月"',56:'yyyy"年"m"月"d"日"',57:'yyyy"年"m"月"',58:'m"月"d"日"'};const DATE_IDS=new Set(Object.keys(DATE_BUILTIN).map(Number));
+function isDateFmt(fmt){let inQ=false,inB=false;for(const ch of fmt){if(ch==='"')inQ=!inQ;else if(ch==='[')inB=true;else if(ch===']')inB=false;else if(!inQ&&!inB&&/[ymdhis]/.test(ch.toLowerCase()))return true;}return false;}
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function formatSerial(serial, fmt){
+  const ms=Math.round((serial-25569)*86400000);
+  const d=new Date(ms);
+  const y=d.getUTCFullYear(), mo=d.getUTCMonth()+1, da=d.getUTCDate();
+  const h=d.getUTCHours(), mi=d.getUTCMinutes(), se=d.getUTCSeconds();
+  let out='',i=0,prevTime=false;
+  const low=fmt.toLowerCase();
+  while(i<fmt.length){
+    const ch=fmt[i];
+    if(ch==='&')throw new Error('fmt entity');
+    if(ch==='"'){let j=fmt.indexOf('"',i+1);out+=fmt.slice(i+1,j<0?fmt.length:j);i=(j<0?fmt.length:j+1);continue;}
+    if(ch==='['){let j=fmt.indexOf(']',i);i=(j<0?fmt.length:j+1);continue;}
+    if(low.startsWith('am/pm',i)){out+=h<12?'AM':'PM';i+=5;prevTime=false;continue;}
+    if(low.startsWith('yyyy',i)){out+=String(y);i+=4;continue;}
+    if(low.startsWith('yy',i)){out+=String(y).slice(-2);i+=2;continue;}
+    if(low.startsWith('mmmm',i)){out+=MONTHS[mo-1];i+=4;continue;}
+    if(low.startsWith('mmm',i)){out+=MONTHS[mo-1].slice(0,3);i+=3;continue;}
+    if(low.startsWith('mm',i)){out+=prevTime?String(mi).padStart(2,'0'):String(mo).padStart(2,'0');i+=2;continue;}
+    if(ch==='m'){out+=prevTime?String(mi):String(mo);i++;continue;}
+    if(low.startsWith('dddd',i)){out+=DAYS[d.getUTCDay()];i+=4;continue;}
+    if(low.startsWith('ddd',i)){out+=DAYS[d.getUTCDay()].slice(0,3);i+=3;continue;}
+    if(low.startsWith('dd',i)){out+=String(da).padStart(2,'0');i+=2;continue;}
+    if(ch==='d'){out+=String(da);i++;continue;}
+    if(low.startsWith('hh',i)){out+=String(h).padStart(2,'0');i+=2;prevTime=true;continue;}
+    if(ch==='h'){out+=String(h);i++;prevTime=true;continue;}
+    if(low.startsWith('ss',i)){out+=String(se).padStart(2,'0');i+=2;continue;}
+    if(ch==='s'){out+=String(se);i++;continue;}
+    if(/[a-zA-Z一-鿿]/.test(ch))throw new Error('fmt char '+ch);
+    out+=ch;i++;
+  }
+  return out;
+}
+function generalNumber(v){
+  const n=Number(v);
+  if(!isFinite(n))return String(v);
+  if(Number.isInteger(n)&&Math.abs(n)<1e15)return String(n);
+  return String(n);
+}
+/* rows: array of arrays of formatted strings (sheet_to_json header:1 raw:false defval:'' semantics) */
+function xlsxRows(bytes){
+  if(bytes[0]===0xD0&&bytes[1]===0xCF&&bytes[2]===0x11&&bytes[3]===0xE0)throw new Error('这是旧版 .xls 文件，请用 Excel/WPS 另存为 .xlsx 后再试');
+  const z=zipRead(bytes);
+  const get=(name)=>{const e=z.get(name);return e?zipEntryData(bytes,e):null;};
+  const dec=new TextDecoder();
+  // shared strings
+  let shared=[];
+  if(z.has('xl/sharedStrings.xml')){
+    const sx=dec.decode(get('xl/sharedStrings.xml'));
+    const siBlocks=sx.match(/<si>[\s\S]*?<\/si>/g)||[];
+    shared=siBlocks.map(b=>{
+      const ts=b.match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)||[];
+      return decodeXml(ts.map(t=>t.replace(/^<t[^>]*>/,'').replace(/<\/t>$/,'')).join(''));
+    });
+  }
+  // styles -> xf index -> date format string (null if not a date)
+  const dateXfs=new Map();
+  if(z.has('xl/styles.xml')){
+    const st=dec.decode(get('xl/styles.xml'));
+    const numFmts={};
+    const nfBlocks=st.match(/<numFmt\s[^>]*\/>/g)||[];
+    for(const b of nfBlocks){const a=parseTagAttrs(b);numFmts[a.numFmtId]=a.formatCode||'';}
+    const cx=st.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/);
+    if(cx){
+      const xfBlocks=cx[1].match(/<xf\s[^>]*\/>|<xf\s[^>]*>[^]*?<\/xf>/g)||[];
+      xfBlocks.forEach((b,idx)=>{
+        const a=parseTagAttrs(b.split('>')[0]+'>');
+        const id=Number(a.numFmtId||0);
+        if(DATE_IDS.has(id))dateXfs.set(idx,DATE_BUILTIN[id]);
+        else if(numFmts[id]&&isDateFmt(numFmts[id]))dateXfs.set(idx,numFmts[id]);
+      });
+    }
+  }
+  // workbook -> first sheet target
+  const wb=dec.decode(get('xl/workbook.xml'));
+  const sm=wb.match(/<sheet\s[^>]*\/>|<sheet\s[^>]*>/);
+  if(!sm)throw new Error('Excel 中没有工作表');
+  const sa=parseTagAttrs(sm[0]);
+  let target=null;
+  const rels=dec.decode(get('xl/_rels/workbook.xml.rels'));
+  const rm=rels.match(/<Relationship\s[^>]*\/>/g)||[];
+  for(const r of rm){const a=parseTagAttrs(r);if(a.Id===sa['r:id']){target=a.Target;break;}}
+  if(!target)target='worksheets/sheet1.xml';
+  const path=target.startsWith('/')?target.slice(1):('xl/'+target.replace(/^\.\//,''));
+  const sheetName=z.has(path)?path:('xl/worksheets/'+path.split('/').pop());
+  const sh=dec.decode(get(sheetName));
+  const rows=[];let maxCol=0;
+  const rowBlocks=sh.match(/<row\s[^>]*>[\s\S]*?<\/row>|<row\s[^>]*\/>/g)||[];
+  for(const rb of rowBlocks){
+    const rowIdx=(Number(parseTagAttrs(rb.split('>')[0]+'>').r)||rows.length+1)-1;
+    while(rows.length<=rowIdx)rows.push([]);
+    const rowArr=rows[rowIdx];
+    const cellBlocks=rb.match(/<c\s[^>]*>[\s\S]*?<\/c>|<c\s[^>]*\/>/g)||[];
+    for(const cb of cellBlocks){
+      const open=cb.slice(0,cb.indexOf('>')+1);
+      const a=parseTagAttrs(open);
+      const cm=open.match(/r="([A-Za-z]+)\d+"/);
+      const col=cm?colToIndex(cm[1]):rowArr.length;
+      let val='';
+      if(!cb.endsWith('/>')){
+        if(a.t==='inlineStr'){
+          const ts=cb.match(/<t(?:\s[^>]*?)?>([\s\S]*?)<\/t>/g)||[];
+          val=decodeXml(ts.map(t=>t.replace(/^<t[^>]*>/,'').replace(/<\/t>$/,'')).join(''));
+        }else{
+          const vm=cb.match(/<v>([\s\S]*?)<\/v>/);
+          if(vm){
+            const v=decodeXml(vm[1]);
+            if(a.t==='s'){val=shared[Number(v)]!=null?shared[Number(v)]:'';}
+            else if(a.t==='b'){val=v==='1'?'TRUE':'FALSE';}
+            else if(a.t==='str'||a.t==='e'){val=v;}
+            else{
+              const sIdx=Number(a.s||-1);
+              const dfmt=dateXfs.get(sIdx);
+              if(dfmt){try{const f=formatSerial(Number(v),dfmt);val=f||generalNumber(v);}catch(e){val=generalNumber(v);}}
+              else val=generalNumber(v);
+            }
+          }
+        }
+      }
+      rowArr[col]=val;
+      if(col+1>maxCol)maxCol=col+1;
+    }
+  }
+  for(const r of rows)for(let i=0;i<maxCol;i++)if(r[i]===undefined)r[i]='';
+  return rows;
+}
+/* ===== 专家推荐信息表自动填写工具（重构版：统一色调 / 单文件 / 离线） ===== */
+'use strict';
+
+const MAP={'name':[0,1],'gender':[0,3],'birth':[0,5],'idtype':[1,1],'idnum':[2,1],'org':[3,1],'phone':[3,3],'dept':[4,1],'duty':[4,3],'level':[5,1],'title':[5,3],'post':[5,5],'titledate':[6,3],'addr':[7,1],'district':[7,3],'zip':[7,5],'bank':[8,1],'account':[8,3],'banker':[8,5],'edu':[9,1],'degree':[9,3],'school':[9,5],'major':[9,7],'council':[10,1],'cert':[11,1],'field':[12,1],'career':[13,1],'review':[14,1]};
+const COLUMN_KEYWORDS={'序号':['序号'],'姓名':['姓名'],'性别':['性别'],'出生日期':['出生日期','出生'],'证件类型':['证件类型'],'证件号码':['证件号码','证件号'],'手机':['手机','联系电话'],'邮箱':['邮箱'],'单位':['单位/原单位','工作单位'],'所在部门':['所在部门','部门'],'职务':['职务'],'单位地址':['单位地址'],'单位所属区':['单位所属区','所属区'],'邮政编码':['邮政编码','邮编'],'职称级别':['职称级别'],'职称名称':['职称名称'],'职称取得时间':['职称取得时间'],'岗位等级':['岗位等级'],'开户银行':['开户银行'],'具体支行':['具体支行','支行'],'开户账号':['开户账号','账号'],'最高学历':['最高学历'],'最高学位':['最高学位'],'毕业院校(大陆)':['毕业院校名称（大陆地区）','毕业院校名称(大陆地区)'],'毕业院校(非大陆)':['毕业院校名称（非大陆地区）','毕业院校名称(非大陆地区)'],'所学专业':['所学专业'],'研究领域':['所从事的研究领域'],'职业教育专业类':['职业教育专业类'],'专业/学科':['专业/学科'],'职业资格证书':['职业资格证书/职业技能等级证书','职业资格证书'],'国务院任职':['国务院学科评议组'],'是否参与省部级评审':['是否参与过省部级以上评估评审'],'曾参与省部级评审':['曾参与过省部级以上评估评审'],'工作经历及主要成果':['工作经历及主要成果','工作经历']};
+const norm=v=>String(v==null?'':v).replace(/\s+/g,'');
+
+function readRecords(bytes){
+  const rows=xlsxRows(new Uint8Array(bytes));
+  let headerRow=-1;
+  for(let i=0;i<Math.min(10,rows.length);i++){
+    if(rows[i].map(norm).includes('姓名')&&rows[i].map(norm).includes('性别')){headerRow=i;break;}
+  }
+  if(headerRow<0)throw new Error('未在 Excel 前 10 行中找到表头（需包含"姓名""性别"列）');
+  const header=rows[headerRow].map(norm), colMap={}, used=new Set(), keys=Object.keys(COLUMN_KEYWORDS);
+  for(const k of keys){
+    const hit=[];
+    header.forEach((h,idx)=>{if(!h||used.has(idx))return;COLUMN_KEYWORDS[k].some(kw=>norm(kw)===h)&&(hit.push(idx),used.add(idx));});
+    if(hit.length)colMap[k]=hit;
+  }
+  for(const k of keys){
+    if(colMap[k])continue;
+    const hit=[];
+    header.forEach((h,idx)=>{if(!h||used.has(idx))return;COLUMN_KEYWORDS[k].some(kw=>h.includes(norm(kw)))&&(hit.push(idx),used.add(idx));});
+    if(hit.length)colMap[k]=hit;
+  }
+  const out=[];
+  for(let r=headerRow+1;r<rows.length;r++){
+    const row=rows[r], rec={};
+    for(const k in colMap){
+      const vals=[];
+      for(const c of colMap[k]){
+        const v=String(row[c]==null?'':row[c]).trim();
+        if(v&&v.toLowerCase()!=='nan')vals.push(v);
+      }
+      rec[k]=[...new Set(vals)].join('；');
+    }
+    const name=(rec['姓名']||'').trim(), seq=(rec['序号']||'').trim();
+    if(!name||seq&&!/^\d+$/.test(seq))continue;
+    out.push(rec);
+  }
+  return out;
+}
+
+function fmtDate(s){
+  s=(s||'').trim();
+  const m=s.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+  if(m)return +m[1]+'年'+ +m[2]+'月'+ +m[3]+'日';
+  return s;
+}
+const BANK_ALIAS={'浦发银行':'上海浦东发展银行'};
+function fullBank(bank,branch){
+  bank=(bank||'').trim().replace(/^\d+/,''), branch=(branch||'').trim().replace(/[。.]+$/,'');
+  if(!branch)return bank;
+  if(!bank)return branch;
+  if(branch.includes(bank))return branch;
+  for(const a in BANK_ALIAS)if(bank===BANK_ALIAS[a]&&branch.includes(a))return branch.replace(a,BANK_ALIAS[a]);
+  return bank+branch;
+}
+const sanitize=s=>s.replace(/[\\/:*?"<>|]/g,'_');
+
+/* ===== Word 模板填充 ===== */
+const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function directKids(node,tag){return [...node.childNodes].filter(n=>n.nodeType===1&&n.tagName===tag);}
+function getTc(doc,r,c){const tbl=doc.getElementsByTagName('w:tbl')[0];return directKids(directKids(tbl,'w:tr')[r],'w:tc')[c];}
+function paraText(p){return [...p.getElementsByTagName('w:t')].map(t=>t.textContent).join('');}
+function setParaText(p,text){
+  let runs=directKids(p,'w:r');
+  let r=runs[0];
+  if(!r){r=p.ownerDocument.createElementNS(WNS,'w:r');p.appendChild(r);}
+  let t=r.getElementsByTagName('w:t')[0];
+  if(!t){t=p.ownerDocument.createElementNS(WNS,'w:t');r.appendChild(t);}
+  t.textContent=text;
+  t.setAttribute('xml:space','preserve');
+  for(let i=1;i<runs.length;i++)p.removeChild(runs[i]);
+}
+function setCellText(tc,text){
+  text=(text||'').trim();
+  const lines=text?text.split('\n'):[''];
+  const paras=directKids(tc,'w:p');
+  const first=paras[0], proto=first.cloneNode(true);
+  setParaText(proto,'');
+  for(let i=1;i<paras.length;i++)tc.removeChild(paras[i]);
+  setParaText(first,lines[0]);
+  let last=first;
+  for(let i=1;i<lines.length;i++){
+    const p=proto.cloneNode(true);
+    setParaText(p,lines[i]);
+    tc.insertBefore(p,last.nextSibling);
+    last=p;
+  }
+}
+function replacePara(cell,prefix,text){
+  for(const p of directKids(cell,'w:p')){
+    if(paraText(p).trimStart().startsWith(prefix)){setParaText(p,text);return true;}
+  }
+  return false;
+}
+function checkOption(cell,opt){
+  for(const p of directKids(cell,'w:p')){
+    const txt=paraText(p);
+    if(txt.includes('□'+opt)){setParaText(p,txt.replace('□'+opt,'☑'+opt));return true;}
+  }
+  return false;
+}
+function appendPara(cell,text){
+  const paras=directKids(cell,'w:p');
+  const p=paras[paras.length-1].cloneNode(true);
+  setParaText(p,text);
+  cell.appendChild(p);
+}
+
+const TEMPLATE_B64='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';
+let tplParts=null, tplDocXml='';
+function loadTemplate(){
+  const bytes=b64ToBytes(TEMPLATE_B64);
+  const z=zipRead(bytes);
+  tplParts=[];
+  for(const [name,e] of z){
+    if(name.endsWith('/'))continue;
+    if(name==='word/document.xml'){
+      tplDocXml=new TextDecoder().decode(zipEntryData(bytes,e)).replace(/<w:bottom\/>/g,'<w:bottom w:val="none"/>');
+    }else{
+      const lh=e.off, nl=bytes[lh+26]|bytes[lh+27]<<8, el=bytes[lh+28]|bytes[lh+29]<<8;
+      tplParts.push({name, raw:bytes.subarray(lh, lh+30+nl+el+e.comp)});
+    }
+  }
+}
+async function fillOne(rec){
+  if(!tplParts)loadTemplate();
+  const doc=new DOMParser().parseFromString(tplDocXml,'application/xml');
+  const val=k=>(rec[k]||'').trim();
+  const cell=k=>getTc(doc,MAP[k][0],MAP[k][1]);
+  setCellText(cell('name'),val('姓名'));
+  setCellText(cell('gender'),val('性别'));
+  setCellText(cell('birth'),fmtDate(val('出生日期')));
+  checkOption(cell('idtype'),val('证件类型')||'居民身份证');
+  setCellText(cell('idnum'),val('证件号码'));
+  setCellText(cell('org'),val('单位'));
+  setCellText(cell('phone'),val('手机'));
+  setCellText(cell('dept'),val('所在部门'));
+  setCellText(cell('duty'),val('职务'));
+  const lvl=val('职称级别');
+  if(['中级','副高级','正高级'].includes(lvl))checkOption(cell('level'),lvl);
+  else if(lvl)appendPara(cell('level'),'☑'+lvl);
+  setCellText(cell('title'),val('职称名称'));
+  setCellText(cell('post'),val('岗位等级'));
+  setCellText(cell('titledate'),fmtDate(val('职称取得时间')));
+  setCellText(cell('addr'),val('单位地址'));
+  setCellText(cell('district'),val('单位所属区'));
+  setCellText(cell('zip'),val('邮政编码'));
+  setCellText(cell('bank'),fullBank(val('开户银行'),val('具体支行')));
+  setCellText(cell('account'),val('开户账号'));
+  setCellText(cell('banker'),val('姓名'));
+  setCellText(cell('edu'),val('最高学历'));
+  setCellText(cell('degree'),val('最高学位'));
+  setCellText(cell('school'),val('毕业院校(大陆)')||val('毕业院校(非大陆)'));
+  setCellText(cell('major'),val('所学专业'));
+  setCellText(cell('council'),val('国务院任职'));
+  setCellText(cell('cert'),val('职业资格证书'));
+  const fc=cell('field'), field=val('研究领域');
+  if(field==='职业教育'&&val('职业教育专业类')){
+    const parts=val('职业教育专业类').split('>').map(s=>s.trim());
+    replacePara(fc,'□职业教育','☑职业教育：专业大类：'+parts[0]+'；专业小类：'+(parts[1]||'')+'。');
+  }else if(field==='其他')replacePara(fc,'□其他','☑其他：'+val('专业/学科')+'。');
+  else if(field)checkOption(fc,field);
+  setCellText(cell('career'),val('工作经历及主要成果'));
+  setCellText(cell('review'),val('是否参与省部级评审')==='是'?(val('曾参与省部级评审')||'有'):'无');
+  let xml=new XMLSerializer().serializeToString(doc);
+  xml=xml.replace(/^<\?xml[^?]*\?>/,'');
+  xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+xml;
+  const entries=tplParts.map(p=>({name:p.name, rawLocal:p.raw}));
+  entries.push({name:'word/document.xml', bytes:new TextEncoder().encode(xml)});
+  return zipWrite(entries);
+}
+
+/* ===== 界面 ===== */
+const $=id=>document.getElementById(id);
+let records=null, zipBytes=null;
+function setStep(n){[1,2,3].forEach(i=>$('st'+i).classList.toggle('on',i<=n));}
+function log(msg, cls){
+  const box=$('log');
+  box.style.display='block';
+  const div=document.createElement('div');
+  if(cls)div.className=cls;
+  div.textContent=msg;
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+}
+function bytesToB64(u){
+  let s='';
+  for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null, u.subarray(i, i+0x8000));
+  return btoa(s);
+}
+function handleFile(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      records=readRecords(ev.target.result);
+      if(!records.length){alert('未在 Excel 中读到有效记录，请检查文件。');return;}
+      $('fileinfo').style.display='block';
+      $('fileinfo').innerHTML='已读取文件：<b>'+file.name+'</b><br>识别到 <b>'+records.length+'</b> 位专家：'+'<div class="names">'+records.map(r=>r['姓名']).join('、')+'</div>';
+      $('gen').disabled=false;
+      $('dl').style.display='none';
+      $('log').style.display='none';
+      $('log').innerHTML='';
+      setStep(1);
+    }catch(e){alert('读取失败：'+e.message);}
+  };
+  reader.readAsArrayBuffer(file);
+}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>handleFile(e.target.files[0]);
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over');};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');handleFile(e.dataTransfer.files[0]);};
+$('gen').onclick=async()=>{
+  $('gen').disabled=true;
+  setStep(2);
+  $('log').innerHTML='';
+  $('log').style.display='block';
+  const entries=[];
+  let n=0;
+  for(const rec of records){
+    try{
+      const docx=await fillOne(rec);
+      entries.push({name:'上海市教育评估院评审专家推荐信息表-'+sanitize(rec['姓名'])+'.docx', bytes:docx});
+      log('✓ '+rec['姓名'],'ok');
+      n++;
+    }catch(e){log('✗ '+rec['姓名']+' 生成失败：'+e.message,'err');}
+  }
+  zipBytes=zipWrite(entries);
+  log('完成：共生成 '+n+' 份。','ok');
+  setStep(3);
+  $('dl').style.display='block';
+  $('gen').disabled=false;
+};
+$('dl').onclick=()=>{
+  const blob=new Blob([zipBytes], {type:'application/zip'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='专家推荐信息表.zip';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+};
+window.__testRun=async b64=>{
+  const bytes=b64ToBytes(b64);
+  const recs=readRecords(bytes);
+  const entries=[];
+  for(const rec of recs){
+    const docx=await fillOne(rec);
+    entries.push({name:'上海市教育评估院评审专家推荐信息表-'+sanitize(rec['姓名'])+'.docx', bytes:docx});
+  }
+  return bytesToB64(zipWrite(entries));
+};
+</script>
+</body>
+</html>
