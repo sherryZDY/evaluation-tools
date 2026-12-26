@@ -122,6 +122,10 @@
         <div class="step"><span class="num">2</span><p>用手机或电脑浏览器，打开工作人员告知的<b>「资料直传」</b>地址。</p></div>
         <div class="step"><span class="num">3</span><p>选中要传的材料，点<b>「开始传输」</b>，看到 <span class="ok">√ 已送达</span> 就可以离开了。</p></div>
         <div class="staffline"><b>工作人员：</b>在会场电脑打开<b>「文件箱」</b>页面，点文件名即可下载播放，新传来的材料会自动出现。</div>
+        <figure class="shot">
+          <img id="vtBox" alt="答辩材料文件箱实录">
+          <figcaption>工作人员「文件箱」实时收到各校汇报材料（实录），点文件名即可下载播放</figcaption>
+        </figure>
         <figure class="shot w260">
           <img id="vtMobile" alt="资料直传手机端实录">
           <figcaption>学校 / 答辩人手机上看到的传送页（实录），√ 已送达即可离开</figcaption>
@@ -179,17 +183,47 @@
 <script src="img/23.js"></script>
 <script src="img/24.js"></script>
 <script src="img/25.js"></script>
+<script src="img/26.js"></script>
+<script src="img/27.js"></script>
+<script src="img/28.js"></script>
+<script src="img/29.js"></script>
+<script src="img/30.js"></script>
+<script src="img/31.js"></script>
+<script src="img/32.js"></script>
+<script src="img/33.js"></script>
+<script src="img/34.js"></script>
+<script src="img/35.js"></script>
+<script src="img/36.js"></script>
+<script src="img/37.js"></script>
+<script src="img/38.js"></script>
+<script src="img/39.js"></script>
+<script src="img/40.js"></script>
+<script src="img/41.js"></script>
+<script src="img/42.js"></script>
+<script src="img/43.js"></script>
+<script src="img/44.js"></script>
+<script src="img/45.js"></script>
+<script src="img/46.js"></script>
+<script src="img/47.js"></script>
+<script src="img/48.js"></script>
+<script src="img/49.js"></script>
+<script src="img/50.js"></script>
+<script src="img/51.js"></script>
+<script src="img/52.js"></script>
+<script src="img/53.js"></script>
+<script src="img/54.js"></script>
+<script src="img/55.js"></script>
 <script>
 /* 图片数据分片位于本页同目录 img/ 下（每片三份副本，运行时逐字符表决并校验），加载后还原 */
-const VT_CRC=[1582067927,4235036192,2838883628,1932900245,1170764495,529959783,525398827,1581041223,1112138616,2769092786,1556098439,3449779841,27294190,2089689821,4112056286,3583542024,1177818926,3056895636,3268393804,787420625,4157162762,1401072945,3044898430,1834220575,2569819072,3766328710];
+const VT_CRC=[1582067927,4235036192,2838883628,1932900245,1170764495,529959783,525398827,1581041223,1112138616,2769092786,1556098439,3449779841,27294190,2089689821,4112056286,3583542024,1177818926,3056895636,3268393804,787420625,4157162762,1401072945,3044898430,1834220575,2569819072,1940364034,2012618764,4268651096,3777520772,3674108800,2316995774,2693339429,3689478760,3798740515,520566252,3557046611,3500222011,797034972,1729349895,2159643025,318136694,871250650,2614899658,1503507454,1327988517,1434579043,2705453563,3177791351,2253584595,2100468670,4249882385,2466866057,1047632677,49662851,1303808179,369692051];
 function crc32str(s){let c=0xFFFFFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i);for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;}return (c^0xFFFFFFFF)>>>0;}
 window.__vtStatus=[];
 (function(){
-  if(typeof VT0==='undefined'||VT0.length!==26||typeof VT1==='undefined'||VT1.length!==26||typeof VT2==='undefined'||VT2.length!==26){
+  if(typeof VT0==='undefined'||VT0.length!==56||typeof VT1==='undefined'||VT1.length!==56||typeof VT2==='undefined'||VT2.length!==56){
     document.getElementById('vtMobile').alt='（图片数据缺失，请重新获取本页）';window.__vtStatus=['missing'];return;
   }
   const out=[];
-  for(let k=0;k<26;k++){
+  for(let k=0;k<56;k++){
     const a=VT0[k]||'',b=VT1[k]||'',c=VT2[k]||'';
     let s='';
     for(let i=0;i<a.length;i++)s+=(a[i]===b[i])?a[i]:((b[i]===c[i])?b[i]:a[i]);
@@ -200,12 +234,14 @@ window.__vtStatus=[];
   const hex=out.join('');
   const bytes=new Uint8Array(hex.length/2);
   for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.substr(i*2,2),16);
-  /* 分片内容 = 「手机端实录 13796 字节」+ 1 字节间隔 +「收件箱实录 11014 字节」，图片二进制中可能含 0x7c，故按固化长度切分 */
-  const MOBILE_LEN=13796, TOTAL_LEN=24811;
+  /* 分片内容按固化长度切分（图片二进制中可能含任意字节，不能用分隔符）：
+     「手机端实录 13796 字节」+ 1 字节间隔 +「评价结果收件箱实录 11014 字节」+「答辩材料文件箱实录 29542 字节」 */
+  const MOBILE_LEN=13796, INBOX_END=24811, TOTAL_LEN=54353;
   const b64=function(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);};
   if(bytes.length===TOTAL_LEN){
     document.getElementById('vtMobile').src='data:image/webp;base64,'+b64(bytes.slice(0,MOBILE_LEN));
-    document.getElementById('vtInbox').src='data:image/webp;base64,'+b64(bytes.slice(MOBILE_LEN+1));
+    document.getElementById('vtInbox').src='data:image/webp;base64,'+b64(bytes.slice(MOBILE_LEN+1,INBOX_END));
+    document.getElementById('vtBox').src='data:image/webp;base64,'+b64(bytes.slice(INBOX_END));
   }else{
     document.getElementById('vtMobile').alt='（图片数据长度异常，请重新获取本页）';window.__vtStatus=['length mismatch'];
   }
